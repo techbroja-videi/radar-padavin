@@ -54,7 +54,7 @@ requestAnimationFrame(()=>setTimeout(base,0));document.addEventListener('visibil
 const reTheme=async()=>{const o=isDark();theme();if(o!==isDark()){drawLand();pokr.theme();if(gl)try{gl.setStyle(await styleFor())}catch{}}};
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',reTheme);
 const EU=[[36,-11],[61,31]],SI=[[45.4,13.35],[46.9,16.6]];
-const pad=()=>phone()?{paddingTopLeft:[0,120],paddingBottomRight:[0,170]}:{paddingTopLeft:[400,0]};
+const pad=()=>phone()?{paddingTopLeft:[0,105],paddingBottomRight:[0,Math.min($('dock').offsetHeight||150,innerHeight*.45)]}:{paddingTopLeft:[400,0]};
 const fit=(b,o={})=>map.fitBounds(b,{...pad(),...o});
 fit(EU,{animate:false});
 
@@ -190,7 +190,7 @@ const PL_S=[...ARSO,...CITY.filter(c=>near(ARSO,c)[1]>28)],PL_W=[];{const u=new 
 const pg=L.layerGroup().addTo(map);let vis=[],pn=0;
 function draw(){pg.clearLayers();for(const p of vis){const v=val(p);if(!v)continue;const s=sel&&!sel.pt&&key(sel)===key(p);
  L.marker([p.lat,p.lng+(p.off||0)],{title:p.n,alt:p.n,zIndexOffset:s?999:0,icon:L.divIcon({className:'pin'+(lay==='rain'&&kind(v.icon||'')?' wet':'')+(s?' sel':''),iconSize:null,html:`<div>${face(v)}<br>${esc(p.n)}</div>`})}).on('click',()=>p.cm!=null?(p.a?open(p.a):point(p,p.n)):open(p)).addTo(pg)}maskSoon()}
-async function pins(){const id=++pn,b=map.getBounds(),s=map.getSize(),src=lay==='snow'?SNOW||[]:fcOn?FCP:mode==='arso'?PL_S:PL_W,max=phone()?20:42,got=[],top=phone()?favs.length?165:125:20,bot=s.y-(phone()?120:20);
+async function pins(){const id=++pn,b=map.getBounds(),s=map.getSize(),src=lay==='snow'?SNOW||[]:fcOn?FCP:mode==='arso'?PL_S:PL_W,max=phone()?20:42,got=[],top=phone()?favs.length?150:112:20,bot=s.y-(phone()?Math.min($('dock').offsetHeight,s.y*.45)+34:20);
  const cx=map.getCenter().lng;const sp=sel&&!sel.pt&&src.find(p=>key(p)===key(sel));for(const p of sp?[sp,...src.filter(x=>x!==sp)]:src){const off=Math.round((cx-p.lng)/360)*360;if(!b.contains([p.lat,p.lng+off]))continue;const q=map.latLngToContainerPoint([p.lat,p.lng+off]);
   if(q.y<top||q.y>bot||q.x<34||q.x>s.x-34||!phone()&&q.x<430)continue;if(got.some(g=>Math.abs(g.q.x-q.x)<(fcOn?98:80)&&Math.abs(g.q.y-q.y)<52))continue;p.off=off;got.push({p,q});if(got.length>=max)break}
  vis=got.map(g=>g.p);if(fcOn||lay==='snow'||!vis.length||vis.some(p=>hit(p))||!pg.getLayers().length)draw();dots();if(fcOn||lay==='snow')return;const need=vis.filter(p=>!hit(p));if(!need.length)return;
@@ -279,7 +279,7 @@ async function open(p,big){const id=++on;if(!sel||key(sel)!==key(p))sy=0;sel=p;c
   ens(p).then(en=>{if(id!==on||!$('hr'))return;const sc=$('hr').querySelector('.hrs').scrollLeft;$('hr').innerHTML=hourly(v,en);$('hr').querySelector('.hrs').scrollLeft=sc;$('su').innerHTML=sure(v,en)}).catch(()=>{});
   put(p,{t:v.t,icon:v.icon||''});cardKind=kind(v.icon||'');bind();trace();draw()
  }catch(e){if(id===on){el.innerHTML=head(p,{t:null,text:'Vremena trenutno ni mogoče naložiti. Tapni kraj znova.'});bind()}}}
-function bind(){$('hd').onclick=()=>{const o=!$('dock').classList.contains('shut');if(o)sy=$('place').scrollTop;const s=$('dock').classList.toggle('shut');if(!s)$('place').scrollTop=sy;$('hd').setAttribute('aria-expanded',!s)};
+function bind(){$('hd').onclick=()=>{const o=!$('dock').classList.contains('shut');if(o)sy=$('place').scrollTop;const s=$('dock').classList.toggle('shut');if(!s){$('place').scrollTop=sy;seen()}$('hd').setAttribute('aria-expanded',!s)};
  $('st').onclick=()=>{const p=sel,i=isFav(p);if(i>=0)favs.splice(i,1);else favs.push({n:p.n,lat:p.lat,lng:p.lng,...(p.arso?{q:p.q}:{})});mem('fav',favs);$('st').setAttribute('aria-pressed',i<0);drawFav();toast(i<0?`${p.n} je med priljubljenimi.`:`${p.n} ni več med priljubljenimi.`)}}
 const rev=async p=>{const d=await getJ(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=sl&lat=${p.lat.toFixed(5)}&lon=${L.Util.wrapNum(p.lng,[-180,180],true).toFixed(5)}`),a=d.address;if(!a)return'';const n=a.hamlet||a.village||a.town||a.city||a.suburb||a.municipality||a.county||a.state||d.name;return[n,a.country_code==='si'?'':a.country].filter(Boolean).join(', ')};
 // Ime točke: najprej najbližji kraj iz podloge, za oddaljene točke vprašamo še OpenStreetMap, sicer ostanejo koordinate.
@@ -302,12 +302,13 @@ $('q').oninput=()=>{clearTimeout(qt);const s=$('q').value.trim(),k=norm(s),id=++
 $('q').onkeydown=e=>{if(e.key==='Enter'&&res[0]&&!$('hits').hidden)go(res[0]);if(e.key==='Escape')$('hits').hidden=true};
 
 // --- kartica kraja sledi prstu: povleci gor za več, dol za manj (telefon)
+const seen=()=>{const n=(+mem('namig')||0)+1;if(n<9)mem('namig',n);if(n>2)$('dock').classList.add('nh')};if(+mem('namig')>=2)$('dock').classList.add('nh');
 {const dock=$('dock');let p0=null,g=null;const keep=()=>{sy=$('place').scrollTop},back=()=>{$('place').scrollTop=sy};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const measure=()=>{const sh=dock.classList.contains('shut'),cur=dock.offsetHeight;if(!sh)keep();dock.style.height='';
   dock.classList.add('shut');const lo=dock.offsetHeight;dock.classList.remove('shut');const hi=dock.offsetHeight;dock.classList.toggle('shut',sh);return{lo,hi,cur,sh}};
- const finish=(open)=>{cancelAnimationFrame(g.rf);dock.classList.remove('drag');dock.classList.add('anim');dock.style.height=(open?g.hi:g.lo)+'px';let done=0;
-  const end=()=>{if(done++)return;dock.classList.remove('anim','drag');dock.style.height='';if(!open)keep();dock.classList.toggle('shut',!open);if(open)back();$('hd')?.setAttribute('aria-expanded',open)};
+ const finish=(open)=>{const was=!g.sh;cancelAnimationFrame(g.rf);dock.classList.remove('drag');dock.classList.add('anim');dock.style.height=(open?g.hi:g.lo)+'px';let done=0;
+  const end=()=>{if(done++)return;dock.classList.remove('anim','drag');dock.style.height='';if(!open)keep();dock.classList.toggle('shut',!open);if(open){back();if(!was)seen()}$('hd')?.setAttribute('aria-expanded',open)};
   dock.addEventListener('transitionend',end,{once:true});setTimeout(end,320);g=null;p0=null};
  dock.addEventListener('touchstart',e=>{p0=null;if(g||dock.classList.contains('anim')||!phone()||!sel||e.touches.length!==1)return;const sh=dock.classList.contains('shut');
   const gr=e.target.closest('.hw')||e.target.closest('.player')&&!e.target.closest('input,button');if(sh?gr:gr||$('place').scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh,gr}},{passive:true});
