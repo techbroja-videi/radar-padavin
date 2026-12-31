@@ -269,6 +269,14 @@ $('q').oninput=()=>{clearTimeout(qt);const s=$('q').value.trim(),k=norm(s),id=++
   for(const g of d.results||[]){if(/^PCL/.test(g.feature_code)||!/^PPL/.test(g.feature_code))continue;const p={n:g.name,c:g.country_code,a:g.admin1,lat:g.latitude,lng:g.longitude};if(!res.some(r=>!r.k&&km(r,p)<8))res.push(p)}}catch{}if(id===qn)list()},350)};
 $('q').onkeydown=e=>{if(e.key==='Enter'&&res[0]&&!$('hits').hidden)go(res[0]);if(e.key==='Escape')$('hits').hidden=true};
 
+// --- poteg gor odpre kartico kraja, poteg dol jo zapre (telefon)
+{const dock=$('dock');let p0=null;
+ const shutTo=v=>{dock.classList.toggle('shut',v);$('hd')?.setAttribute('aria-expanded',!v)};
+ dock.addEventListener('touchstart',e=>{p0=null;if(!phone()||!sel||e.touches.length!==1)return;const shut=dock.classList.contains('shut');
+  if(shut?e.target.closest('.hw'):e.target.closest('.hw')||$('place').scrollTop<=0&&e.target.closest('#place'))p0=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+ dock.addEventListener('touchend',e=>{if(!p0)return;const dx=e.changedTouches[0].clientX-p0[0],dy=e.changedTouches[0].clientY-p0[1];p0=null;if(Math.abs(dy)<40||Math.abs(dy)<Math.abs(dx)*1.5)return;
+  const shut=dock.classList.contains('shut');if(dy<0&&shut)shutTo(false);else if(dy>0&&!shut)shutTo(true)},{passive:true});
+ dock.addEventListener('touchcancel',()=>{p0=null},{passive:true})}
 // --- kamere: velika slika v oknu znotraj aplikacije
 const cm=document.createElement('div');cm.id='cm';cm.hidden=true;cm.setAttribute('role','dialog');cm.setAttribute('aria-modal','true');cm.setAttribute('aria-label','Slika kamere');
 cm.innerHTML='<button class="x" aria-label="Zapri">×</button><button class="pv" aria-label="Prejšnja slika">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="nx" aria-label="Naslednja slika">›</button>';document.body.appendChild(cm);
