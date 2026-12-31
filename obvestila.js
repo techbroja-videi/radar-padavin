@@ -1,7 +1,7 @@
 // Obvestila o vremenu. Vklopijo se samo po izrecnem soglasju uporabnika.
 // STREZNIK: naslov strežniškega dela (mapa streznik). Dokler je prazen, obvestila pridejo le ob odprti aplikaciji.
 window.Obvestila=(()=>{
- const STREZNIK='';
+ const STREZNIK='https://techbroja.si/radar-obvestila';
  const el=i=>document.getElementById(i),get=()=>{try{return JSON.parse(localStorage.getItem('radar-obv'))}catch{return null}},put=v=>{try{v?localStorage.setItem('radar-obv',JSON.stringify(v)):localStorage.removeItem('radar-obv')}catch{}};
  const day=()=>new Date().toLocaleDateString('sv');
  let cand=null;
