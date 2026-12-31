@@ -190,7 +190,7 @@ const pg=L.layerGroup().addTo(map);let vis=[],pn=0;
 function draw(){pg.clearLayers();for(const p of vis){const v=val(p);if(!v)continue;const s=sel&&!sel.pt&&key(sel)===key(p);
  L.marker([p.lat,p.lng+(p.off||0)],{title:p.n,alt:p.n,zIndexOffset:s?999:0,icon:L.divIcon({className:'pin'+(lay==='rain'&&kind(v.icon||'')?' wet':'')+(s?' sel':''),iconSize:null,html:`<div>${face(v)}<br>${esc(p.n)}</div>`})}).on('click',()=>p.cm!=null?(p.a?open(p.a):point(p,p.n)):open(p)).addTo(pg)}maskSoon()}
 async function pins(){const id=++pn,b=map.getBounds(),s=map.getSize(),src=lay==='snow'?SNOW||[]:lay==='ura'?PL_W:fcOn?FCP:mode==='arso'?PL_S:PL_W,max=phone()?20:42,got=[],top=phone()?favs.length?150:112:20,bot=s.y-(phone()?Math.min($('dock').offsetHeight,s.y*.45)+34:20);
- const cx=map.getCenter().lng;const sp=sel&&!sel.pt&&src.find(p=>key(p)===key(sel));for(const p of sp?[sp,...src.filter(x=>x!==sp)]:src){const off=Math.round((cx-p.lng)/360)*360;if(!b.contains([p.lat,p.lng+off]))continue;const q=map.latLngToContainerPoint([p.lat,p.lng+off]);
+ Ure.mark(map,lay==='rain'&&mode!=='arso'&&!fcOn&&set.tz!==false,()=>phone()?map.getSize().y-Math.min($('dock').offsetHeight,map.getSize().y*.45)-18:map.getSize().y-24);const cx=map.getCenter().lng;const sp=sel&&!sel.pt&&src.find(p=>key(p)===key(sel));for(const p of sp?[sp,...src.filter(x=>x!==sp)]:src){const off=Math.round((cx-p.lng)/360)*360;if(!b.contains([p.lat,p.lng+off]))continue;const q=map.latLngToContainerPoint([p.lat,p.lng+off]);
   if(q.y<top||q.y>bot||q.x<34||q.x>s.x-34||!phone()&&q.x<430)continue;if(got.some(g=>Math.abs(g.q.x-q.x)<(fcOn||lay==='ura'?98:80)&&Math.abs(g.q.y-q.y)<52))continue;p.off=off;got.push({p,q});if(got.length>=max)break}
  vis=got.map(g=>g.p);if(fcOn||lay==='snow'||lay==='ura'||!vis.length||vis.some(p=>hit(p))||!pg.getLayers().length)draw();dots();if(fcOn||lay==='snow'||lay==='ura')return;const need=vis.filter(p=>!hit(p));if(!need.length)return;
  let q=0;const soon=()=>{if(!q&&id===pn)q=setTimeout(()=>{q=0;if(id===pn)draw()},250)},nw=need.filter(p=>!p.arso);await Promise.all([...need.filter(p=>p.arso).map(p=>nowArso(p).catch(()=>{}).then(soon)),nw.length&&nowWorld(nw).then(soon)]);if(id===pn)draw()}
@@ -372,8 +372,9 @@ const menu=o=>{$('menu').hidden=!o;$('set').setAttribute('aria-expanded',o)};
 $('set').onclick=()=>menu($('menu').hidden);map.on('click movestart',()=>menu(false));
 $('menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lay){setLay(b.dataset.lay);menu(false)}else if(b.dataset.th){set.theme=b.dataset.th;save();ui();reTheme()}else if(b.id==='mo'){menu(false);window.Obvestila?.ask(sel,sel&&(sel.st||(sel.arso?sel:null)))}else if(b.id==='mi')install()};
 $('op').oninput=e=>{set.op=+e.target.value;save();const o=set.op/100;if(fcOn)fcL?.setOpacity(o);else for(const f of shown)f.l?.setOpacity(o)};
+$('tzc').onchange=e=>{set.tz=e.target.checked;save();pins()};
 $('fxc').onchange=e=>{set.fx=e.target.checked;save();if(set.fx)maskSoon()};
-const ui=()=>{$('op').value=set.op;$('fxc').checked=set.fx;document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===set.theme))};ui();
+const ui=()=>{$('op').value=set.op;$('fxc').checked=set.fx;$('tzc').checked=set.tz!==false;document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===set.theme))};ui();
 let ip=null;const alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone,phoneUA=/Android|iPhone|iPad/.test(navigator.userAgent),isIOS=/iPhone|iPad/.test(navigator.userAgent);
 // Gumb za domači zaslon: v meniju, zgoraj ob izbiri območja in kot vrstica v spodnji kartici (zapreš jo za 14 dni)
 const inst=()=>{const no=!!alone||mem('inst')==='da';$('mi').hidden=no;$('ib').hidden=no||!phoneUA&&!ip;$('ir').hidden=no||!phoneUA&&!ip||Date.now()-(+mem('instx')||0)<12096e5};
