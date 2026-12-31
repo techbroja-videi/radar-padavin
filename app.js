@@ -208,7 +208,7 @@ let mt;map.on('moveend',()=>{clearTimeout(mt);mt=setTimeout(()=>{pick();if(!play
 map.on('movestart zoomstart',()=>{mask=null;pix=null;if(!playing)for(const f of store.svet)if(f.l&&!shown.includes(f))map.removeLayer(f.l)});
 
 // --- podrobnosti kraja
-let sel=null,warn=null,on=0,mask=null,pix=null,spot=null;getJ(API+'/api/1.0/nonlocation/?lang=sl').then(d=>{warn=d.warning_si?.locations?.[0]?.text?.para}).catch(()=>{});
+let sy=0,sel=null,warn=null,on=0,mask=null,pix=null,spot=null;getJ(API+'/api/1.0/nonlocation/?lang=sl').then(d=>{warn=d.warning_si?.locations?.[0]?.text?.para}).catch(()=>{});
 async function detArso(p){const d=await getJ(API+'/api/1.0/location/?lang=sl&location='+encodeURIComponent((p.st||p).q)),tl=k=>(d[k]?.features?.[0]?.properties.days||[]).flatMap(x=>x.timeline);
  const o=tl('observation')[0]||{},one=tl('forecast1h'),end=one.length?+new Date(one.at(-1).valid):0;
  const hs=[...one,...tl('forecast3h').filter(h=>+new Date(h.valid)>end)].map(h=>({sp:(+h.interval||60)/60,d:new Date(h.valid),t:num(h.t),icon:h.clouds_icon_wwsyn_icon,mm:num(h.tp_acc,1),w:num(h.ff_val),g:num(h.ffmax_val),dr:h.dd_shortText}));
@@ -265,7 +265,7 @@ function trace(){arrive();const e=$('tr');if(!e)return;const v=mode==='arso'&&la
  const wet=v.at(-1),w=!wet?'trenutno brez padavin':wet<5?'trenutno šibke padavine':wet<9?'trenutno zmerne padavine':'trenutno močne padavine';
  e.innerHTML=`<h2>Radar v tem kraju: ${w}</h2><div class="trace">${v.map(k=>`<i style="height:${k?8+k*6:0}%;${k?`background:rgb(${SCALE[k-1].slice(1)})`:''}"></i>`).join('')}</div><div class="ends"><span>${hm(frames[0].t)}</span><span>${hm(frames.at(-1).t)}</span></div>`}
 const head=(p,v)=>`<div class="hw"><button class="now" id="hd" aria-expanded="${!$('dock').classList.contains('shut')}"><canvas id="fc"></canvas><i class="chev"></i><div><h1>${esc(p.n)}</h1><p>${v?esc(v.text||'')+(v.at?`${v.text?', ':''}ob ${hm(v.at,v.tz)}`:''):'Nalagam vreme …'}</p>${p.pt&&p.n!==crd(p)?`<p>${crd(p)}</p>`:''}</div><div class="big">${v?`${v.icon?`<img src="${ICO+esc(v.icon)}.svg" alt="">`:''}${deg(v.t)}`:''}</div></button><button class="star" id="st" aria-label="Priljubljen kraj" aria-pressed="${isFav(p)>=0}"><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7z"/></svg></button></div>`;
-async function open(p,big){const id=++on;sel=p;const el=$('place');el.hidden=false;$('dock').classList.toggle('shut',phone()&&!big);el.innerHTML=head(p);if(spot)spot.remove();spot=p.pt?L.marker([p.lat,p.lng],{interactive:false,icon:L.divIcon({className:'spot',iconSize:[22,22]})}).addTo(map):null;draw();bind();if(!p.pt)pins();
+async function open(p,big){const id=++on;if(!sel||key(sel)!==key(p))sy=0;sel=p;const el=$('place');el.hidden=false;$('dock').classList.toggle('shut',phone()&&!big);el.innerHTML=head(p);if(spot)spot.remove();spot=p.pt?L.marker([p.lat,p.lng],{interactive:false,icon:L.divIcon({className:'spot',iconSize:[22,22]})}).addTo(map):null;draw();bind();if(!p.pt)pins();
  try{const v=await(p.arso||p.st?fullArso(p.st||p):detWorld(p));if(id!==on)return;
   const now=Date.now(),lo=Math.min(...v.days.map(d=>d.lo)),hi=Math.max(...v.days.map(d=>d.hi)),sp=hi-lo||1,ds=v.days.filter(d=>d.hi!=null&&d.lo!=null).slice(0,8);
   const f=[v.wind!=null&&`<span>Veter <b>${v.wind} km/h ${esc(v.dir||'')}</b></span>`,v.gust&&`<span>Sunki <b>${v.gust} km/h</b></span>`,v.rh!=null&&`<span>Vlaga <b>${v.rh} %</b></span>`,v.p!=null&&`<span>Tlak <b>${v.p} hPa</b></span>`].filter(Boolean).join('');
@@ -279,7 +279,7 @@ async function open(p,big){const id=++on;sel=p;const el=$('place');el.hidden=fal
   ens(p).then(en=>{if(id!==on||!$('hr'))return;const sc=$('hr').querySelector('.hrs').scrollLeft;$('hr').innerHTML=hourly(v,en);$('hr').querySelector('.hrs').scrollLeft=sc;$('su').innerHTML=sure(v,en)}).catch(()=>{});
   put(p,{t:v.t,icon:v.icon||''});cardKind=kind(v.icon||'');bind();trace();draw()
  }catch(e){if(id===on){el.innerHTML=head(p,{t:null,text:'Vremena trenutno ni mogoče naložiti. Tapni kraj znova.'});bind()}}}
-function bind(){$('hd').onclick=()=>{const s=$('dock').classList.toggle('shut');$('hd').setAttribute('aria-expanded',!s)};
+function bind(){$('hd').onclick=()=>{const o=!$('dock').classList.contains('shut');if(o)sy=$('place').scrollTop;const s=$('dock').classList.toggle('shut');if(!s)$('place').scrollTop=sy;$('hd').setAttribute('aria-expanded',!s)};
  $('st').onclick=()=>{const p=sel,i=isFav(p);if(i>=0)favs.splice(i,1);else favs.push({n:p.n,lat:p.lat,lng:p.lng,...(p.arso?{q:p.q}:{})});mem('fav',favs);$('st').setAttribute('aria-pressed',i<0);drawFav();toast(i<0?`${p.n} je med priljubljenimi.`:`${p.n} ni več med priljubljenimi.`)}}
 const rev=async p=>{const d=await getJ(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=sl&lat=${p.lat.toFixed(5)}&lon=${L.Util.wrapNum(p.lng,[-180,180],true).toFixed(5)}`),a=d.address;if(!a)return'';const n=a.hamlet||a.village||a.town||a.city||a.suburb||a.municipality||a.county||a.state||d.name;return[n,a.country_code==='si'?'':a.country].filter(Boolean).join(', ')};
 // Ime točke: najprej najbližji kraj iz podloge, za oddaljene točke vprašamo še OpenStreetMap, sicer ostanejo koordinate.
@@ -302,18 +302,18 @@ $('q').oninput=()=>{clearTimeout(qt);const s=$('q').value.trim(),k=norm(s),id=++
 $('q').onkeydown=e=>{if(e.key==='Enter'&&res[0]&&!$('hits').hidden)go(res[0]);if(e.key==='Escape')$('hits').hidden=true};
 
 // --- kartica kraja sledi prstu: povleci gor za več, dol za manj (telefon)
-{const dock=$('dock');let p0=null,g=null;
+{const dock=$('dock');let p0=null,g=null;const keep=()=>{sy=$('place').scrollTop},back=()=>{$('place').scrollTop=sy};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const measure=()=>{const sh=dock.classList.contains('shut'),cur=dock.offsetHeight;dock.style.height='';
+ const measure=()=>{const sh=dock.classList.contains('shut'),cur=dock.offsetHeight;if(!sh)keep();dock.style.height='';
   dock.classList.add('shut');const lo=dock.offsetHeight;dock.classList.remove('shut');const hi=dock.offsetHeight;dock.classList.toggle('shut',sh);return{lo,hi,cur,sh}};
  const finish=(open)=>{cancelAnimationFrame(g.rf);dock.classList.remove('drag');dock.classList.add('anim');dock.style.height=(open?g.hi:g.lo)+'px';let done=0;
-  const end=()=>{if(done++)return;dock.classList.remove('anim','drag');dock.style.height='';dock.classList.toggle('shut',!open);$('hd')?.setAttribute('aria-expanded',open)};
+  const end=()=>{if(done++)return;dock.classList.remove('anim','drag');dock.style.height='';if(!open)keep();dock.classList.toggle('shut',!open);if(open)back();$('hd')?.setAttribute('aria-expanded',open)};
   dock.addEventListener('transitionend',end,{once:true});setTimeout(end,320);g=null;p0=null};
  dock.addEventListener('touchstart',e=>{p0=null;if(g||dock.classList.contains('anim')||!phone()||!sel||e.touches.length!==1)return;const sh=dock.classList.contains('shut');
-  const gr=e.target.closest('.hw')||e.target.closest('.player')&&!e.target.closest('input,button');if(sh?gr:gr||$('place').scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh}},{passive:true});
+  const gr=e.target.closest('.hw')||e.target.closest('.player')&&!e.target.closest('input,button');if(sh?gr:gr||$('place').scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh,gr}},{passive:true});
  dock.addEventListener('touchmove',e=>{if(!p0)return;const t=e.touches[0],dy=t.clientY-p0.y,dx=t.clientX-p0.x,now=performance.now();
-  if(!g){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(Math.abs(dx)>Math.abs(dy)||!p0.sh&&dy<0||$('place').scrollTop>0&&!p0.sh){p0=null;return}
-   const m=measure();g={...m,y0:p0.y,h0:m.cur,v:0,ly:t.clientY,lt:now};dock.classList.remove('shut');dock.classList.add('drag');dock.style.height=m.cur+'px'}
+  if(!g){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(Math.abs(dx)>Math.abs(dy)||!p0.sh&&dy<0||!p0.gr&&!p0.sh&&$('place').scrollTop>0){p0=null;return}
+   const m=measure();g={...m,y0:p0.y,h0:m.cur,v:0,ly:t.clientY,lt:now};dock.classList.remove('shut');dock.classList.add('drag');dock.style.height=m.cur+'px';back()}
   if(e.cancelable)e.preventDefault();g.h=clamp(g.h0-(t.clientY-g.y0),g.lo,g.hi);if(!g.rf)g.rf=requestAnimationFrame(()=>{if(g){g.rf=0;dock.style.height=g.h+'px'}});
   if(now>g.lt){g.v=.6*g.v+.4*((t.clientY-g.ly)/(now-g.lt));g.ly=t.clientY;g.lt=now}},{passive:false});
  const up=()=>{if(!g){p0=null;return}const h=g.h??g.h0,mid=(g.lo+g.hi)/2;let open=h>mid;if(g.v<-.3)open=true;else if(g.v>.3)open=false;finish(open)};
