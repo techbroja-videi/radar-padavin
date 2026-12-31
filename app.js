@@ -23,7 +23,8 @@ let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTim
 const phone=()=>innerWidth<900;
 
 // --- zemljevid
-const map=L.map('map',{zoomControl:false,zoomSnap:.5,minZoom:2,maxZoom:12,worldCopyJump:true});
+const map=L.map('map',{zoomControl:false,zoomSnap:.5,minZoom:2,maxZoom:12,worldCopyJump:true,bounceAtZoomLimits:false,maxBounds:[[-85.05,-36000],[85.05,36000]],maxBoundsViscosity:1});
+const minZ=()=>map.setMinZoom(Math.max(2,Math.ceil(Math.log2(innerHeight/256)*2)/2));minZ();map.on('resize',minZ);
 map.attributionControl.setPrefix(false).setPosition('topright');
 if(!phone())L.control.zoom({position:'bottomright'}).addTo(map);
 // Podloga: OpenFreeMap (brez ključa). Brez WebGL: navadne ploščice OpenStreetMap.
@@ -35,8 +36,18 @@ const styleFor=async()=>{const dk=isDark(),st=await getJ('https://tiles.openfree
   if(/boundary/.test(l.id)&&l.type==='line')l.paint={...l.paint,'line-color':dk?'#8c9bbd':'#5d6b8c'};
   if(l.type==='symbol'){if(l['source-layer']==='place')l.paint={...l.paint,'text-opacity':0,'icon-opacity':0};else l.minzoom=Math.max(l.minzoom||0,9)}}
  return st};
-(async()=>{try{const g=L.maplibreGL({style:await styleFor(),attributionControl:false,attribution:'© OpenStreetMap, OpenFreeMap'}).addTo(map);gl=g.getMaplibreMap();gl.on('idle',()=>{clearTimeout(dt0);dt0=setTimeout(dots,150)})}catch{osm()}})();
-const reTheme=async()=>{const o=isDark();theme();if(o!==isDark()&&gl)try{gl.setStyle(await styleFor())}catch{}};
+// Osnova: obrisi držav so vedno narisani pod podrobno podlago, zato zemljevid ni nikoli prazen.
+map.createPane('zem').style.zIndex=150;
+const land=L.layerGroup().addTo(map),lr=L.canvas({pane:'zem',padding:.6}),drawLand=()=>{const d=isDark();land.clearLayers();for(const q of DRZAVE.split('~')){const p=q.trim().split(';').map(c=>{const[x,y]=c.split(',');return[+y,+x]});for(const o of[-360,0,360])L.polygon(o?p.map(a=>[a[0],a[1]+o]):p,{renderer:lr,pane:'zem',interactive:false,weight:.8,color:d?'#8c9bbd':'#5d6b8c',fillColor:d?'#1c2434':'#f3f2ec',fillOpacity:1}).addTo(land)}};drawLand();
+// Podrobna podloga (WebGL). Telefon lahko sprosti grafični pomnilnik: takrat jo postavimo znova, po treh neuspehih preidemo na navadne ploščice.
+let gb=null,gt=0,gn=0,busy=0;
+const lostGl=()=>{const c=gl?.getCanvas?.();if(!c)return false;const x=c.getContext('webgl2')||c.getContext('webgl');return!x||x.isContextLost()};
+async function base(){if(busy)return;busy=1;try{const st=await styleFor();if(gb){try{gb.remove()}catch{}gb=gl=null}
+  gb=L.maplibreGL({style:st,attributionControl:false,pixelRatio:Math.min(2,devicePixelRatio||1),attribution:'© OpenStreetMap, OpenFreeMap'}).addTo(map);gl=gb.getMaplibreMap();
+  gl.on('idle',()=>{gn=0;clearTimeout(dt0);dt0=setTimeout(dots,150)});gl.getCanvas().addEventListener('webglcontextlost',()=>again(400))}catch{if(gb){try{gb.remove()}catch{}gb=gl=null}osm()}busy=0}
+function again(ms){clearTimeout(gt);gt=setTimeout(()=>{if(document.hidden||!gb||!lostGl())return;if(++gn>3){try{gb.remove()}catch{}gb=gl=null;osm()}else base()},ms)}
+base();document.addEventListener('visibilitychange',()=>{if(!document.hidden)again(300)});map.on('moveend',()=>again(200));
+const reTheme=async()=>{const o=isDark();theme();if(o!==isDark()){drawLand();if(gl)try{gl.setStyle(await styleFor())}catch{}}};
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',reTheme);
 const EU=[[36,-11],[61,31]],SI=[[45.4,13.35],[46.9,16.6]];
 const pad=()=>phone()?{paddingTopLeft:[0,120],paddingBottomRight:[0,170]}:{paddingTopLeft:[400,0]};
@@ -274,15 +285,15 @@ $('q').onkeydown=e=>{if(e.key==='Enter'&&res[0]&&!$('hits').hidden)go(res[0]);if
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const measure=()=>{const sh=dock.classList.contains('shut'),cur=dock.offsetHeight;dock.style.height='';
   dock.classList.add('shut');const lo=dock.offsetHeight;dock.classList.remove('shut');const hi=dock.offsetHeight;dock.classList.toggle('shut',sh);return{lo,hi,cur,sh}};
- const finish=(open)=>{dock.classList.add('anim');dock.style.height=(open?g.hi:g.lo)+'px';let done=0;
+ const finish=(open)=>{cancelAnimationFrame(g.rf);dock.classList.remove('drag');dock.classList.add('anim');dock.style.height=(open?g.hi:g.lo)+'px';let done=0;
   const end=()=>{if(done++)return;dock.classList.remove('anim','drag');dock.style.height='';dock.classList.toggle('shut',!open);$('hd')?.setAttribute('aria-expanded',open)};
   dock.addEventListener('transitionend',end,{once:true});setTimeout(end,320);g=null;p0=null};
  dock.addEventListener('touchstart',e=>{p0=null;if(g||dock.classList.contains('anim')||!phone()||!sel||e.touches.length!==1)return;const sh=dock.classList.contains('shut');
-  if(sh?e.target.closest('.hw'):e.target.closest('.hw')||$('place').scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh}},{passive:true});
+  const gr=e.target.closest('.hw')||e.target.closest('.player')&&!e.target.closest('input,button');if(sh?gr:gr||$('place').scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh}},{passive:true});
  dock.addEventListener('touchmove',e=>{if(!p0)return;const t=e.touches[0],dy=t.clientY-p0.y,dx=t.clientX-p0.x,now=performance.now();
   if(!g){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(Math.abs(dx)>Math.abs(dy)||!p0.sh&&dy<0||$('place').scrollTop>0&&!p0.sh){p0=null;return}
    const m=measure();g={...m,y0:p0.y,h0:m.cur,v:0,ly:t.clientY,lt:now};dock.classList.remove('shut');dock.classList.add('drag');dock.style.height=m.cur+'px'}
-  e.preventDefault();const h=clamp(g.h0-(t.clientY-g.y0),g.lo,g.hi);dock.style.height=h+'px';g.h=h;
+  if(e.cancelable)e.preventDefault();g.h=clamp(g.h0-(t.clientY-g.y0),g.lo,g.hi);if(!g.rf)g.rf=requestAnimationFrame(()=>{if(g){g.rf=0;dock.style.height=g.h+'px'}});
   if(now>g.lt){g.v=.6*g.v+.4*((t.clientY-g.ly)/(now-g.lt));g.ly=t.clientY;g.lt=now}},{passive:false});
  const up=()=>{if(!g){p0=null;return}const h=g.h??g.h0,mid=(g.lo+g.hi)/2;let open=h>mid;if(g.v<-.3)open=true;else if(g.v>.3)open=false;finish(open)};
  dock.addEventListener('touchend',up,{passive:true});dock.addEventListener('touchcancel',up,{passive:true})}
@@ -324,7 +335,7 @@ function paint(x,l,dt,dark){for(let i=l.length;i--;){const d=l[i];d.a+=dt;if(d.a
  if(d.s){d.y+=dt*32;const X=d.x+Math.sin(d.a*2.5+d.f)*6;x.globalAlpha=o;x.fillStyle='#fff';x.strokeStyle='#2b4f9e';x.lineWidth=.9;x.beginPath();x.arc(X,d.y,d.r,0,7);x.fill();if(!dark)x.stroke()}
  else{d.y+=dt*170;d.x-=dt*30;x.globalAlpha=o*.85;x.strokeStyle=dark?'#8fe9ff':'#0b2a6b';x.lineWidth=1.5;x.beginPath();x.moveTo(d.x,d.y);x.lineTo(d.x+2.4,d.y-13);x.stroke()}}x.globalAlpha=1}
 const mk1=(x,y,k)=>{const s=k==='snow'||k==='mix'&&Math.random()<.5;return{x,y,s,a:0,L:s?1.8+Math.random():.28+Math.random()*.16,f:Math.random()*6,r:1.6+Math.random()*1.5}};
-let lt=0;function tick(t){requestAnimationFrame(tick);const dt=Math.min(.05,(t-lt)/1e3);lt=t;const x=fit2($('fx'));
+let lt=0;function tick(t){requestAnimationFrame(tick);if(Zemlja.on())return;const dt=Math.min(.05,(t-lt)/1e3);lt=t;const x=fit2($('fx'));
  if(set.fx&&mask?.pts.length){const m=mask;for(let i=0;i<9&&drops.length<m.n;i++){const p=m.pts[Math.random()*m.pts.length|0],X=(p%m.w+Math.random())*m.q,Y=((p/m.w|0)+Math.random())*m.q;drops.push(mk1(X,Y-14,m.ks[Math.min(9,Y/m.H*10|0)*10+Math.min(9,X/m.W*10|0)]))}paint(x,drops,dt,isDark())}else drops.length=0;
  const c=$('fc');if(c){const y=fit2(c);if(set.fx&&cardKind){if(cd.length<34)cd.push(mk1(Math.random()*c.clientWidth,Math.random()*c.clientHeight-10,cardKind));paint(y,cd,dt,1)}else cd.length=0}}
 requestAnimationFrame(tick);
@@ -337,11 +348,26 @@ $('menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datas
 $('op').oninput=e=>{set.op=+e.target.value;save();const o=set.op/100;if(fcOn)fcL?.setOpacity(o);else frames[cur]?.l?.setOpacity(o)};
 $('fxc').onchange=e=>{set.fx=e.target.checked;save();if(set.fx)maskSoon()};
 const ui=()=>{$('op').value=set.op;$('fxc').checked=set.fx;document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===set.theme))};ui();
-let ip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
-const alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;$('mi').hidden=!!alone;
-const install=()=>{menu(false);if(ip){ip.prompt();ip=null}else toast(/iPhone|iPad/.test(navigator.userAgent)?'V Safariju pritisni Deli in nato »Dodaj na začetni zaslon«.':'V meniju brskalnika izberi »Dodaj na začetni zaslon« ali »Namesti aplikacijo«.')};
+let ip=null;const alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone,phoneUA=/Android|iPhone|iPad/.test(navigator.userAgent),isIOS=/iPhone|iPad/.test(navigator.userAgent);
+// Gumb za domači zaslon: v meniju, zgoraj ob izbiri območja in kot vrstica v spodnji kartici (zapreš jo za 14 dni)
+const inst=()=>{const no=!!alone||mem('inst')==='da';$('mi').hidden=no;$('ib').hidden=no||!phoneUA&&!ip;$('ir').hidden=no||!phoneUA&&!ip||Date.now()-(+mem('instx')||0)<12096e5};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;mem('inst','');inst()});addEventListener('appinstalled',()=>{ip=null;mem('inst','da');inst();toast('Radar je na domačem zaslonu.')});
+const install=async()=>{menu(false);if(ip){const q=ip;ip=null;q.prompt();const c=await q.userChoice.catch(()=>null);if(c?.outcome!=='accepted')inst();return}
+ $('dock').classList.add('shut');$('ir').hidden=false;$('irt').innerHTML=isIOS?'<b>Tako ga dodaš:</b> v Safariju pritisni Deli <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M8 7l4-4 4 4M5 11v10h14V11"/></svg> in izberi »Dodaj na začetni zaslon«.':'<b>Tako ga dodaš:</b> odpri meni brskalnika (⋮) in izberi »Dodaj na začetni zaslon« ali »Namesti aplikacijo«.';$('iy').hidden=true};
+$('ib').onclick=$('iy').onclick=install;$('ix').onclick=()=>{mem('instx',Date.now());$('ir').hidden=true};inst();
+// Nova različica se naloži sama, ko se vrneš v aplikacijo
+if(navigator.serviceWorker?.controller){let rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl++)location.reload()})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{})});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.Radar={toast,near:p=>near(ARSO,p),fullArso,center:()=>map.getCenter(),kind,guess};
+
+// --- 3D Zemlja: gumb 3D ali nadaljnje oddaljevanje, ko je zemljevid že na najmanjši povečavi
+const earth=()=>{if(Zemlja.on())return;menu(false);$('hits').hidden=true;setPlay(0);const c=map.getCenter().wrap(),m=me?.getLatLng(),p=m?{n:near([...ARSO,...CITY],m)[0].n,lat:m.lat,lng:m.lng}:sel?{n:sel.n,lat:sel.lat,lng:L.Util.wrapNum(sel.lng,[-180,180],true)}:{n:'Ljubljana',lat:46.05,lng:14.51};
+ Zemlja.open({center:c,place:p,exit:q=>{if(q)map.setView([q.lat,q.lng],Math.max(q.z,map.getMinZoom()),{animate:false});again(200)},fail:()=>toast('3D pogleda na tej napravi ni mogoče prikazati.')})};
+$('m3').onclick=earth;
+{let d0=0,wh=0,wt=0;const el=map.getContainer(),ds=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+ el.addEventListener('touchstart',()=>{d0=0},{passive:true,capture:true});el.addEventListener('touchmove',e=>{if(e.touches.length!==2)return;if(map.getZoom()>map.getMinZoom()+.02){d0=0;return}const d=ds(e);if(!d0||d>d0)d0=d;else if(d/d0<.7){d0=0;earth()}},{passive:true,capture:true});
+ el.addEventListener('wheel',e=>{if(map.getZoom()>map.getMinZoom()+.02||e.deltaY<=0){wh=0;return}const n=Date.now();if(n-wt>600)wh=0;wt=n;wh+=Math.min(120,e.deltaY);if(wh>300){wh=0;earth()}},{passive:true})}
 
 // --- začetek
 setMode('svet');pins();
