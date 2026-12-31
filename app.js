@@ -225,6 +225,7 @@ async function detWorld(p){
  return{t:i.air_temperature,...sym(a.next_1_hours?.summary.symbol_code),wind:num(i.wind_speed*3.6),dir:dir(i.wind_from_direction),rh:num(i.relative_humidity),p:num(i.air_pressure_at_sea_level),at:new Date(s[0].time),
   hs:s.filter(x=>x.data.next_1_hours).slice(0,30).map(x=>({d:new Date(x.time),t:x.data.instant.details.air_temperature,icon:sym(x.data.next_1_hours.summary.symbol_code).icon,mm:x.data.next_1_hours.details.precipitation_amount})),
   days:Object.values(by).slice(0,8).map(g=>({d:g.d,icon:g.icon||'overcast_day',hi:Math.max(...g.ts),lo:Math.min(...g.ts),mm:g.mm})),src:'Vreme (model): <a href="https://www.met.no" target="_blank" rel="noopener">MET Norway</a>, ure po tvojem času'}}
+const sc=()=>document.querySelector('#place .more')||$('place'); // drsi samo vsebina, ime kraja stoji nad njo
 const shutCard=()=>{on++;if(spot)spot.remove();spot=null;sel=null;cardKind=null;$('place').hidden=true;$('place').innerHTML=''};
 const crd=p=>{const f=(v,a,b)=>Math.abs(v).toFixed(3).replace('.',',')+'° '+(v<0?b:a);return f(p.lat,'S','J')+', '+f(L.Util.wrapNum(p.lng,[-180,180],true),'V','Z')};
 const ens=async p=>{const k='e'+p.lat.toFixed(2)+','+p.lng.toFixed(2),c=cache.get(k);if(c&&Date.now()-c.at<36e5)return c.v;const h=(await getJ(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${p.lat.toFixed(3)}&longitude=${L.Util.wrapNum(p.lng,[-180,180],true).toFixed(3)}&hourly=precipitation&models=icon_seamless&forecast_days=3&timeformat=unixtime`)).hourly,ms=Object.keys(h).filter(x=>x!=='time').map(x=>h[x]);
@@ -264,12 +265,12 @@ drawFav();
 function trace(){arrive();const e=$('tr');if(!e)return;const v=mode==='arso'&&lay==='rain'?frames.map(f=>at(f,sel)):[];e.hidden=v.length<3||v[0]<0;if(e.hidden)return;
  const wet=v.at(-1),w=!wet?'trenutno brez padavin':wet<5?'trenutno šibke padavine':wet<9?'trenutno zmerne padavine':'trenutno močne padavine';
  e.innerHTML=`<h2>Radar v tem kraju: ${w}</h2><div class="trace">${v.map(k=>`<i style="height:${k?8+k*6:0}%;${k?`background:rgb(${SCALE[k-1].slice(1)})`:''}"></i>`).join('')}</div><div class="ends"><span>${hm(frames[0].t)}</span><span>${hm(frames.at(-1).t)}</span></div>`}
-const head=(p,v)=>`<div class="hw"><button class="now" id="hd" aria-expanded="${!$('dock').classList.contains('shut')}"><canvas id="fc"></canvas><i class="chev"></i><div><h1>${esc(p.n)}</h1><p>${v?esc(v.text||'')+(v.at?`${v.text?', ':''}ob ${hm(v.at,v.tz)}`:''):'Nalagam vreme …'}</p>${p.pt&&p.n!==crd(p)?`<p>${crd(p)}</p>`:''}</div><div class="big">${v?`${v.icon?`<img src="${ICO+esc(v.icon)}.svg" alt="">`:''}${deg(v.t)}`:''}</div></button><button class="star" id="st" aria-label="Priljubljen kraj" aria-pressed="${isFav(p)>=0}"><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7z"/></svg></button></div>`;
+const head=(p,v)=>`<div class="hw"><button class="now" id="hd" aria-expanded="${!$('dock').classList.contains('shut')}"><canvas id="fc"></canvas><i class="chev"></i><div><h1>${esc(p.n)}</h1><p>${v?esc(v.text||'')+(v.at?`${v.text?', ':''}ob ${hm(v.at,v.tz)}`:''):'Nalagam vreme …'}</p>${p.pt&&p.n!==crd(p)?`<p class="crd">${crd(p)}</p>`:''}</div><div class="big">${v?`${v.icon?`<img src="${ICO+esc(v.icon)}.svg" alt="">`:''}${deg(v.t)}`:''}</div></button><button class="star" id="st" aria-label="Priljubljen kraj" aria-pressed="${isFav(p)>=0}"><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7z"/></svg></button></div>`;
 async function open(p,big){const id=++on;if(!sel||key(sel)!==key(p))sy=0;sel=p;const el=$('place');el.hidden=false;$('dock').classList.toggle('shut',phone()&&!big);el.innerHTML=head(p);if(spot)spot.remove();spot=p.pt?L.marker([p.lat,p.lng],{interactive:false,icon:L.divIcon({className:'spot',iconSize:[22,22]})}).addTo(map):null;draw();bind();if(!p.pt)pins();
  try{const v=await(p.arso||p.st?fullArso(p.st||p):detWorld(p));if(id!==on)return;
   const now=Date.now(),lo=Math.min(...v.days.map(d=>d.lo)),hi=Math.max(...v.days.map(d=>d.hi)),sp=hi-lo||1,ds=v.days.filter(d=>d.hi!=null&&d.lo!=null).slice(0,8);
   const f=[v.wind!=null&&`<span>Veter <b>${v.wind} km/h ${esc(v.dir||'')}</b></span>`,v.gust&&`<span>Sunki <b>${v.gust} km/h</b></span>`,v.rh!=null&&`<span>Vlaga <b>${v.rh} %</b></span>`,v.p!=null&&`<span>Tlak <b>${v.p} hPa</b></span>`].filter(Boolean).join('');
-  el.innerHTML=head(p,v)+`<div class="more"><p class="lead">${lead(v)}</p><p class="nc" id="nc" hidden></p>${(p.st||p).arso&&(p.st||p).c==='SI'&&warn?.length?`<details class="warn"><summary>Opozorilo ARSO za Slovenijo</summary>${warn.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}
+  el.innerHTML=head(p,v)+`<div class="more">${p.pt&&p.n!==crd(p)?`<p class="key crd2">${crd(p)}</p>`:''}<p class="lead">${lead(v)}</p><p class="nc" id="nc" hidden></p>${(p.st||p).arso&&(p.st||p).c==='SI'&&warn?.length?`<details class="warn"><summary>Opozorilo ARSO za Slovenijo</summary>${warn.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}
   <button class="btn" id="nb">Obveščaj me o vremenu tukaj</button>
   <h2>Po urah</h2><div id="hr">${hourly(v,null)}</div>
   <h2>Po dnevih</h2>${ds.map((d,i)=>`<div class="day"><b>${i?esc(d.d.toLocaleDateString('sl',{weekday:'short',day:'numeric',month:'numeric',timeZone:v.tz})):'danes'}</b><img src="${ICO+esc(d.icon)}.svg" alt="" loading="lazy"><span>${deg(d.lo)}</span><u><i style="left:${(d.lo-lo)/sp*100}%;right:${(hi-d.hi)/sp*100}%"></i></u><b>${deg(d.hi)}</b><span class="${d.mm>=.1?'w':''}">${d.mm==null?'':mm(d.mm)+' mm'}</span></div>`).join('')}
@@ -279,7 +280,7 @@ async function open(p,big){const id=++on;if(!sel||key(sel)!==key(p))sy=0;sel=p;c
   ens(p).then(en=>{if(id!==on||!$('hr'))return;const sc=$('hr').querySelector('.hrs').scrollLeft;$('hr').innerHTML=hourly(v,en);$('hr').querySelector('.hrs').scrollLeft=sc;$('su').innerHTML=sure(v,en)}).catch(()=>{});
   put(p,{t:v.t,icon:v.icon||''});cardKind=kind(v.icon||'');bind();trace();draw()
  }catch(e){if(id===on){el.innerHTML=head(p,{t:null,text:'Vremena trenutno ni mogoče naložiti. Tapni kraj znova.'});bind()}}}
-function bind(){$('hd').onclick=()=>{const o=!$('dock').classList.contains('shut');if(o)sy=$('place').scrollTop;const s=$('dock').classList.toggle('shut');if(!s){$('place').scrollTop=sy;seen()}$('hd').setAttribute('aria-expanded',!s)};
+function bind(){$('hd').onclick=()=>{const o=!$('dock').classList.contains('shut');if(o)sy=sc().scrollTop;const s=$('dock').classList.toggle('shut');if(!s){sc().scrollTop=sy;seen()}$('hd').setAttribute('aria-expanded',!s)};
  $('st').onclick=()=>{const p=sel,i=isFav(p);if(i>=0)favs.splice(i,1);else favs.push({n:p.n,lat:p.lat,lng:p.lng,...(p.arso?{q:p.q}:{})});mem('fav',favs);$('st').setAttribute('aria-pressed',i<0);drawFav();toast(i<0?`${p.n} je med priljubljenimi.`:`${p.n} ni več med priljubljenimi.`)}}
 const rev=async p=>{const d=await getJ(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=sl&lat=${p.lat.toFixed(5)}&lon=${L.Util.wrapNum(p.lng,[-180,180],true).toFixed(5)}`),a=d.address;if(!a)return'';const n=a.hamlet||a.village||a.town||a.city||a.suburb||a.municipality||a.county||a.state||d.name;return[n,a.country_code==='si'?'':a.country].filter(Boolean).join(', ')};
 // Ime točke: najprej najbližji kraj iz podloge, za oddaljene točke vprašamo še OpenStreetMap, sicer ostanejo koordinate.
@@ -302,8 +303,8 @@ $('q').oninput=()=>{clearTimeout(qt);const s=$('q').value.trim(),k=norm(s),id=++
 $('q').onkeydown=e=>{if(e.key==='Enter'&&res[0]&&!$('hits').hidden)go(res[0]);if(e.key==='Escape')$('hits').hidden=true};
 
 // --- kartica kraja sledi prstu: povleci gor za več, dol za manj (telefon)
-const seen=()=>{const n=(+mem('namig')||0)+1;if(n<9)mem('namig',n);if(n>2)$('dock').classList.add('nh')};if(+mem('namig')>=2)$('dock').classList.add('nh');
-{const dock=$('dock');let p0=null,g=null;const keep=()=>{sy=$('place').scrollTop},back=()=>{$('place').scrollTop=sy};
+const seen=()=>{const n=(+mem('namig')||0)+1;if(n<9)mem('namig',n)};if(+mem('namig')>=2)$('dock').classList.add('nh');
+{const dock=$('dock');let p0=null,g=null;const keep=()=>{sy=sc().scrollTop},back=()=>{sc().scrollTop=sy};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const measure=()=>{const sh=dock.classList.contains('shut'),cur=dock.offsetHeight;if(!sh)keep();dock.style.height='';
   dock.classList.add('shut');const lo=dock.offsetHeight;dock.classList.remove('shut');const hi=dock.offsetHeight;dock.classList.toggle('shut',sh);return{lo,hi,cur,sh}};
@@ -311,9 +312,9 @@ const seen=()=>{const n=(+mem('namig')||0)+1;if(n<9)mem('namig',n);if(n>2)$('doc
   const end=()=>{if(done++)return;dock.classList.remove('anim','drag');dock.style.height='';if(!open)keep();dock.classList.toggle('shut',!open);if(open){back();if(!was)seen()}$('hd')?.setAttribute('aria-expanded',open)};
   dock.addEventListener('transitionend',end,{once:true});setTimeout(end,320);g=null;p0=null};
  dock.addEventListener('touchstart',e=>{p0=null;if(g||dock.classList.contains('anim')||!phone()||!sel||e.touches.length!==1)return;const sh=dock.classList.contains('shut');
-  const gr=e.target.closest('.hw')||e.target.closest('.player')&&!e.target.closest('input,button');if(sh?gr:gr||$('place').scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh,gr}},{passive:true});
+  const gr=e.target.closest('.hw')||e.target.closest('.player')&&!e.target.closest('input,button');if(sh?gr:gr||sc().scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh,gr}},{passive:true});
  dock.addEventListener('touchmove',e=>{if(!p0)return;const t=e.touches[0],dy=t.clientY-p0.y,dx=t.clientX-p0.x,now=performance.now();
-  if(!g){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(Math.abs(dx)>Math.abs(dy)||!p0.sh&&dy<0||!p0.gr&&!p0.sh&&$('place').scrollTop>0){p0=null;return}
+  if(!g){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(Math.abs(dx)>Math.abs(dy)||!p0.sh&&dy<0||!p0.gr&&!p0.sh&&sc().scrollTop>0){p0=null;return}
    const m=measure();g={...m,y0:p0.y,h0:m.cur,v:0,ly:t.clientY,lt:now};dock.classList.remove('shut');dock.classList.add('drag');dock.style.height=m.cur+'px';back()}
   if(e.cancelable)e.preventDefault();g.h=clamp(g.h0-(t.clientY-g.y0),g.lo,g.hi);if(!g.rf)g.rf=requestAnimationFrame(()=>{if(g){g.rf=0;dock.style.height=g.h+'px'}});
   if(now>g.lt){g.v=.6*g.v+.4*((t.clientY-g.ly)/(now-g.lt));g.ly=t.clientY;g.lt=now}},{passive:false});
