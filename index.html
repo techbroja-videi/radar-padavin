@@ -48,7 +48,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .trace{display:flex;align-items:end;gap:2px;height:54px;border-bottom:2px solid var(--line)}.trace i{flex:1;min-height:2px;background:var(--line);border-radius:2px 2px 0 0}
 .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
 .hrs{display:flex;overflow-x:auto;gap:2px;margin:0 -16px;padding:0 16px 6px}
-.hrs div{flex:0 0 54px;text-align:center;font-size:14px}.hrs img{width:42px;height:42px;display:block;margin:auto}.hrs b{font-size:17px;display:block}.hrs em{font-style:normal;display:block;color:var(--soft)}.hrs em.w{color:var(--blue);font-weight:600}
+.hrs>div{flex:0 0 54px;text-align:center;font-size:14px}.hrs>div.new{border-left:2px solid var(--line)}.bar{position:relative;height:58px;margin:4px 9px 2px;border-bottom:2px solid var(--line)}.bar i,.bar u{position:absolute;bottom:0;border-radius:3px 3px 0 0}.bar i{left:0;right:0;background:var(--blue)}.bar i.s{background:#8aa4e8}.bar u{left:50%;width:2px;margin-left:-1px;background:var(--ink);border-radius:0}.hrs s{text-decoration:none;display:block;color:var(--soft);font-size:13px}.key{font-size:13px;color:var(--soft);margin:4px 0 0}.hrs img{width:42px;height:42px;display:block;margin:auto}.hrs b{font-size:17px;display:block}.hrs em{font-style:normal;display:block;color:var(--soft)}.hrs em.w{color:var(--blue);font-weight:600}
 .day{display:grid;grid-template-columns:72px 38px 34px 1fr 34px 62px;gap:6px;align-items:center;border-top:1px solid var(--line);min-height:44px}.day:first-of-type{border:0}
 .day img{width:36px;height:36px}.day span{text-align:right;color:var(--soft)}.day u{position:relative;height:6px;background:var(--wash);border-radius:3px}.day u i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#00aefd,#ffb21f)}.day .w{color:var(--blue);font-weight:600}
 .src{color:var(--soft);font-size:14px;margin:14px 0 0}.src a{color:inherit}
@@ -56,6 +56,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .pin div{transform:translate(-50%,-50%);text-align:center;font-weight:600;font-size:13px;line-height:1.1;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .pin span{display:inline-flex;align-items:center;background:#fff;border-radius:16px;padding:1px 9px 1px 3px;font-size:16px;box-shadow:0 1px 5px #0c1f4759;text-shadow:none;margin-bottom:2px}.pin img{width:30px;height:30px}
 .pin.wet span{background:var(--navy);color:#fff}.pin.sel span{outline:3px solid var(--sun)}
+.dot{width:max-content!important;height:auto!important;display:flex!important;align-items:center;gap:4px;font-size:12.5px;font-weight:500;line-height:1;transform-origin:0 0;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}.dot i{flex:none;width:11px;height:11px;margin-left:-5px;border-radius:50%;border:1.5px solid #0c1f47;background:#fff}.dot span{margin-top:0}
+.spot{width:22px;height:22px;border-radius:50%;border:5px solid var(--sun);box-shadow:0 0 0 2px var(--ink),inset 0 0 0 2px var(--ink)}
+.view{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;background:var(--wash);border-radius:12px;padding:3px;margin-bottom:4px}.view button{min-height:38px;border-radius:9px;font-weight:600}.view [aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #0c1f4733}
+.sum{font-size:17px;font-weight:600;margin:0 0 2px}.sure{margin:0 0 10px;color:var(--soft)}.sure b{color:var(--ink)}
 .me{width:18px;height:18px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 6px #0a4be040}
 #toast{position:absolute;z-index:1200;top:calc(130px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;width:max-content;max-width:min(420px,calc(100% - 32px))}
 #ask{position:absolute;inset:0;z-index:1500;background:#0b2a6bb8;display:grid;place-items:center;padding:16px}
@@ -75,10 +79,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 <div id="toast" role="status" hidden></div>
 <section class="dock card shut" id="dock">
  <div class="player">
+  <div class="view" id="view" hidden><button id="vR" aria-pressed="true">Radar</button><button id="vN" aria-pressed="false">Napoved po urah</button></div>
   <button id="play" aria-label="Predvajaj" disabled></button>
   <input id="sl" type="range" min="0" max="0" value="0" aria-label="Čas radarske slike">
   <div class="when"><b id="tm">--:--</b><small id="ago">nalagam</small></div>
-  <div class="leg"><i id="lg"></i><div><span>šibko</span><span>zmerno</span><span>močno</span><span id="lgx">neurje</span></div></div>
+  <div class="leg"><i id="lg"></i><div id="lgt"></div></div>
  </div>
  <div id="place" hidden></div>
 </section>
@@ -110,13 +115,14 @@ const map=L.map('map',{zoomControl:false,zoomSnap:.5,minZoom:2,maxZoom:12,worldC
 map.attributionControl.setPrefix(false).setPosition('topright');
 if(!phone())L.control.zoom({position:'bottomright'}).addTo(map);
 // Podloga: OpenFreeMap (brez ključa). Brez WebGL: navadne ploščice OpenStreetMap.
+let gl=null,dt0=0;
 const osm=()=>L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'© OpenStreetMap',className:'osm'}).addTo(map);
 (async()=>{try{const st=await getJ('https://tiles.openfreemap.org/styles/positron');
  for(const l of st.layers){if(l.type==='background')l.paint={'background-color':'#f3f2ec'};
   if(l.type==='fill'&&/water/.test(l.id))l.paint={...l.paint,'fill-color':'#c3d3e2'};
   if(/boundary/.test(l.id)&&l.type==='line')l.paint={...l.paint,'line-color':'#5d6b8c'};
-  if(l.type==='symbol')l.minzoom=Math.max(l.minzoom||0,9)}
- L.maplibreGL({style:st,attributionControl:false,attribution:'© OpenStreetMap, OpenFreeMap'}).addTo(map)}catch{osm()}})();
+  if(l.type==='symbol'){if(/^label_(city|town|village|other)/.test(l.id))l.paint={...l.paint,'text-opacity':0,'icon-opacity':0};else l.minzoom=Math.max(l.minzoom||0,9)}}
+ const g=L.maplibreGL({style:st,attributionControl:false,attribution:'© OpenStreetMap, OpenFreeMap'}).addTo(map);gl=g.getMaplibreMap();gl.on('idle',()=>{clearTimeout(dt0);dt0=setTimeout(dots,150)})}catch{osm()}})();
 const EU=[[36,-11],[61,31]],SI=[[45.4,13.35],[46.9,16.6]];
 const pad=()=>phone()?{paddingTopLeft:[0,120],paddingBottomRight:[0,170]}:{paddingTopLeft:[400,0]};
 const fit=(b,o={})=>map.fitBounds(b,{...pad(),...o});
@@ -141,17 +147,18 @@ async function arsoFrame(f){ // odstrani rdeč okvir in sliko iz stopinj prevede
  return{t:new Date(f.valid),k,W,H,s,w,n,e,url:URL.createObjectURL(b)}}
 const at=(f,p)=>{const X=(p.lng-f.w)/(f.e-f.w)*f.W|0,Y=(f.n-p.lat)/(f.n-f.s)*f.H|0;if(!f.k||X<0||Y<0||X>=f.W||Y>=f.H)return-1;let m=0;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)m=Math.max(m,f.k[(Y+a)*f.W+X+b]||0);return m};
 const layer=f=>f.l??=mode==='arso'?L.imageOverlay(f.url,[[f.s,f.w],[f.n,f.e]],{opacity:0,attribution:'Radar: ARSO'}):L.tileLayer(f.url,{opacity:0,maxNativeZoom:7,maxZoom:12,crossOrigin:true,attribution:'Radar: <a href="https://www.rainviewer.com">RainViewer</a>'}).on('load',maskSoon);
-function show(i){if(!frames.length)return;cur=(i+frames.length)%frames.length;const f=frames[cur];
+const len=()=>fcOn?fcH.length:frames.length;
+function show(i){if(fcOn)return showFc(i);if(!frames.length)return;cur=(i+frames.length)%frames.length;const f=frames[cur];
  frames.forEach((g,j)=>{if(j!==cur&&g.l)g.l.setOpacity(0)});const l=layer(f);if(!map.hasLayer(l))l.addTo(map);l.setOpacity(.78);
  $('sl').max=frames.length-1;$('sl').value=cur;$('tm').textContent=hm(f.t);
  const m=Math.max(0,Math.round((Date.now()-f.t)/6e4));$('ago').textContent=m<60?`pred ${m} min`:`pred ${Math.floor(m/60)} h ${m%60} min`;maskSoon()}
 const PI='<svg width="22" height="22" fill="currentColor"><path d="M6 3l13 8-13 8z"/></svg>',PA='<svg width="22" height="22" fill="currentColor"><path d="M5 4h4v14H5zM13 4h4v14h-4z"/></svg>';$('play').innerHTML=PI;
 function setPlay(on){clearTimeout(playing);playing=0;$('play').innerHTML=on?PA:PI;$('play').setAttribute('aria-label',on?'Ustavi':'Predvajaj');
  if(!on)return;if(mode!=='arso')frames.forEach(f=>{const l=layer(f);if(!map.hasLayer(l))l.addTo(map)});
- const st=()=>{show(cur+1);playing=setTimeout(st,cur===frames.length-1?1500:mode==='arso'?260:420)};playing=setTimeout(st,60)}
+ const st=()=>{show(cur+1);playing=setTimeout(st,cur===len()-1?1500:fcOn?700:mode==='arso'?260:420)};playing=setTimeout(st,60)}
 $('play').onclick=()=>setPlay(!playing);$('sl').oninput=e=>{setPlay(0);show(+e.target.value)};
 const drop=a=>a.forEach(f=>{if(f.l)map.removeLayer(f.l);if(f.k)URL.revokeObjectURL(f.url)});
-async function loadRadar(){const id=++run,m=mode;
+async function loadRadar(){if(fcOn)return;const id=++run,m=mode;
  try{
   if(m==='arso'){const li=(await getJ(API+'/api/1.0/inca_precip_data/?lang=sl')).filter(f=>f.mode==='ANL');if(id!==run)return;
    if(frames.length&&+frames.at(-1).t===+new Date(li.at(-1).valid)){show(cur);return}
@@ -162,13 +169,41 @@ async function loadRadar(){const id=++run,m=mode;
    const old=frames;frames=d.radar.past.map(f=>({t:new Date(f.time*1000),url:d.host+f.path+'/256/{z}/{x}/{y}/2/1_0.png'}));show(frames.length-1);setTimeout(()=>drop(old),400)}
   $('play').disabled=frames.length<2
  }catch(e){if(id===run){$('ago').textContent='ni podatkov';toast('Radarske slike trenutno ne morem naložiti. Poskusim znova čez nekaj minut.')}}}
-function setMode(m){if(m===mode)return;setPlay(0);mode=m;run++;drop(frames);frames=[];$('play').disabled=true;$('tm').textContent='--:--';$('ago').textContent='nalagam';
+const legend=()=>{const c=fcOn?FCOL.map(c=>`rgb(${c.slice(1)})`):mode==='arso'?SCALE.map(s=>`rgb(${s.slice(1)})`):WLEG,t=fcOn?['0,1 mm','1 mm','4 mm','12 mm na uro']:['šibko','zmerno','močno','neurje'];$('lg').innerHTML=c.map(c=>`<b style="background:${c}"></b>`).join('');$('lgt').innerHTML=t.map(x=>`<span>${x}</span>`).join('')};
+function setMode(m){if(m===mode)return;setPlay(0);if(fcOn)fcOff();$('view').hidden=m!=='arso';mode=m;run++;drop(frames);frames=[];$('play').disabled=true;$('tm').textContent='--:--';$('ago').textContent='nalagam';
  $('mSI').setAttribute('aria-pressed',m==='arso');$('mW').setAttribute('aria-pressed',m!=='arso');
- $('lg').innerHTML=(m==='arso'?SCALE.map(s=>`rgb(${s.slice(1)})`):WLEG).map(c=>`<b style="background:${c}"></b>`).join('');loadRadar()}
+ legend();loadRadar()}
 const pick=()=>{const c=map.getCenter();setMode(map.getZoom()>=7&&c.lat>44.9&&c.lat<47.2&&c.lng>12.5&&c.lng<17?'arso':'svet')};
 $('mSI').onclick=()=>{shutCard();fit(SI)};$('mW').onclick=()=>{shutCard();const c=map.getCenter();map.setView(c,Math.min(4,map.getZoom()))};
-setInterval(()=>{if(!document.hidden&&!playing&&cur>=frames.length-1){loadRadar();pins()}},3e5);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!playing&&(!frames.length||Date.now()-frames.at(-1).t>6e5))loadRadar()});
+setInterval(()=>{if(!document.hidden&&!playing&&!fcOn&&cur>=frames.length-1){loadRadar();pins()}},3e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!playing&&!fcOn&&(!frames.length||Date.now()-frames.at(-1).t>6e5))loadRadar()});
+
+// --- napoved padavin po urah (ARSO, Slovenija)
+const FCOL=[[.1,176,222,255],[.5,92,184,255],[1,10,110,254],[2,0,190,140],[4,150,235,40],[7,255,214,0],[12,255,110,0],[20,214,0,30]];
+let fcOn=false,fcH=[],fcS=[],fcL=null;const full=new Map;
+const FCP=[];for(const p of ARSO)if((p.c==='SI'||p.z>4)&&p.z>1&&p.lat>45.1&&p.lat<47.1&&p.lng>13&&p.lng<16.9&&FCP.every(q=>km(p,q)>19))FCP.push(p);
+const fullArso=async p=>{const c=full.get(p.n);if(c&&Date.now()-c.at<12e5)return c.v;const v=await detArso(p);full.set(p.n,{at:Date.now(),v});return v};
+const col=m=>{if(m<.07)return null;let i=0;while(i<FCOL.length-2&&m>FCOL[i+1][0])i++;const a=FCOL[i],b=FCOL[i+1],t=Math.max(0,Math.min(1,(m-a[0])/(b[0]-a[0])));return[1,2,3].map(k=>a[k]+(b[k]-a[k])*t)};
+async function fcStart(){setPlay(0);run++;fcOn=true;$('vR').setAttribute('aria-pressed',false);$('vN').setAttribute('aria-pressed',true);frames.forEach(f=>f.l?.setOpacity(0));legend();mask=null;
+ $('play').disabled=true;$('tm').textContent='--:--';fcS=[];fcH=[];let n=0;const q=[...FCP],me=run;
+ const w=async()=>{while(q.length&&fcOn&&me===run){const p=q.shift();try{const v=await fullArso(p);fcS.push({p,h:new Map(v.hs.map(h=>[+h.d,h]))})}catch{}n++;if(fcOn&&me===run)$('ago').textContent=`nalagam ${n}/${FCP.length}`}};
+ await Promise.all(Array.from({length:6},w));if(!fcOn||me!==run)return;
+ const c={};fcS.forEach(s=>s.h.forEach((h,k)=>{if(h.sp===1&&k>Date.now()-36e5)c[k]=(c[k]||0)+1}));fcH=Object.keys(c).map(Number).filter(k=>c[k]>fcS.length*.6).sort((a,b)=>a-b);
+ if(!fcH.length){toast('Napovedi ARSO trenutno ne morem naložiti.');return fcStop()}
+ $('play').disabled=false;show(0);pins()}
+function fcOff(){fcOn=false;if(fcL)fcL.remove();fcL=null;$('vR').setAttribute('aria-pressed',true);$('vN').setAttribute('aria-pressed',false)}
+function fcStop(){setPlay(0);fcOff();legend();drop(frames);frames=[];$('play').disabled=true;$('ago').textContent='nalagam';loadRadar();pins()}
+$('vN').onclick=()=>{if(!fcOn)fcStart()};$('vR').onclick=()=>{if(fcOn)fcStop()};
+const FB=[[44.6,12.3],[47.5,17.5]];
+function showFc(i){if(!fcH.length)return;cur=(i+fcH.length)%fcH.length;const t=fcH[cur],W=190,H=150,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),o=x.createImageData(W,H),st=fcS.map(s=>({p:s.p,m:s.h.get(t)?.mm})).filter(s=>s.m!=null);
+ const my=a=>Math.log(Math.tan(Math.PI/4+a*Math.PI/360)),A=my(FB[1][0]),B=my(FB[0][0]);
+ for(let y=0;y<H;y++){const lat=(2*Math.atan(Math.exp(A+(B-A)*(y+.5)/H))-Math.PI/2)*180/Math.PI,cl=Math.cos(lat*Math.PI/180)*111.2;for(let X=0;X<W;X++){const lng=FB[0][1]+(FB[1][1]-FB[0][1])*(X+.5)/W;let a=0,b=0,mn=1e9;
+  for(const s of st){const d=((s.p.lng-lng)*cl)**2+((s.p.lat-lat)*111.2)**2+9;if(d<mn)mn=d;const w=1/(d*d);a+=w*s.m;b+=w}
+  const m=a/b,k=col(m);if(!k)continue;const j=(y*W+X)*4,f=Math.max(0,Math.min(1,(38-Math.sqrt(mn))/12));o.data[j]=k[0];o.data[j+1]=k[1];o.data[j+2]=k[2];o.data[j+3]=255*f*Math.min(1,(m-.05)/.12)}}
+ x.putImageData(o,0,0);const u=c.toDataURL();if(fcL)fcL.setUrl(u);else fcL=L.imageOverlay(u,FB,{opacity:.72,attribution:'Napoved: ARSO'}).addTo(map);
+ $('sl').max=fcH.length-1;$('sl').value=cur;const d=new Date(t);$('tm').textContent=hm(d,LJ);$('ago').textContent=dayName(d);draw()}
+const dayKey=(d,tz)=>d.toLocaleDateString('sv',{timeZone:tz}),dayName=(d,tz=LJ)=>dayKey(d,tz)===dayKey(new Date,tz)?'danes':dayKey(d,tz)===dayKey(new Date(Date.now()+864e5),tz)?'jutri':d.toLocaleDateString('sl',{weekday:'long',timeZone:tz});
+const val=p=>{if(!fcOn)return hit(p);const h=fcS.find(s=>s.p===p)?.h.get(fcH[cur]);return h&&{t:h.t,icon:h.icon,mm:h.mm}};
 
 // --- vreme
 const WMO={0:['clear','jasno'],1:['partCloudy','pretežno jasno'],2:['partCloudy','delno oblačno'],3:['overcast','oblačno'],45:['FG','megla'],48:['FG','megla z ivjem'],51:['overcast_lightDZ','rosenje'],53:['overcast_lightDZ','rosenje'],55:['overcast_lightRA','močno rosenje'],56:['overcast_lightFZRA','rosenje, ki zmrzuje'],57:['overcast_modFZRA','rosenje, ki zmrzuje'],61:['overcast_lightRA','rahel dež'],63:['overcast_modRA','dež'],65:['overcast_heavyRA','močan dež'],66:['overcast_lightFZRA','žled'],67:['overcast_modFZRA','žled'],71:['overcast_lightSN','rahlo sneženje'],73:['overcast_modSN','sneženje'],75:['overcast_heavySN','močno sneženje'],77:['overcast_lightSN','zrnat sneg'],80:['prevCloudy_lightSHRA','rahla ploha'],81:['prevCloudy_modSHRA','ploha'],82:['prevCloudy_heavySHRA','močna ploha'],85:['prevCloudy_lightSN','snežna ploha'],86:['prevCloudy_heavySN','močna snežna ploha'],95:['prevCloudy_modTSRA','nevihta'],96:['prevCloudy_heavyTSRA','nevihta s točo'],99:['overcast_heavyTSRA','močna nevihta s točo']};
@@ -177,7 +212,7 @@ const wmo=(c,d)=>{const w=WMO[c]||WMO[3];return{icon:w[0]+(d?'_day':'_night'),te
 const sym=s=>{const [b,d]=(s||'cloudy').split('_');if(/sleet/.test(b))return{icon:'overcast_modRASN'+(d==='night'?'_night':'_day'),text:'dež s snegom'};return wmo(/thunder/.test(b)?95:MET[b]??3,d!=='night')};
 const kind=(i,t)=>/SN/.test(i)?/RA/.test(i)?'mix':'snow':/RA|DZ/.test(i)?'rain':null; // pojav, če je znan
 const guess=t=>t==null?'rain':t<=0?'snow':t<=2?'mix':'rain'; // sicer po temperaturi
-const cache=new Map,TTL=9e5,key=p=>p.arso?'a'+p.n:p.lat.toFixed(2)+','+p.lng.toFixed(2);
+const cache=new Map,TTL=9e5,key=p=>p.st?'a'+p.st.n:p.arso?'a'+p.n:p.lat.toFixed(2)+','+p.lng.toFixed(2);
 const hit=p=>{const c=cache.get(key(p));return c&&Date.now()-c.at<TTL?c.v:null},put=(p,v)=>cache.set(key(p),{at:Date.now(),v});
 let omOff=0;const OM='https://api.open-meteo.com/v1/forecast?timeformat=unixtime&timezone=auto&';
 const metJ=p=>getJ(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat.toFixed(2)}&lon=${L.Util.wrapNum(p.lng,[-180,180],true).toFixed(2)}`);
@@ -188,21 +223,30 @@ async function nowWorld(l){
 
 // --- kraji na zemljevidu
 const pg=L.layerGroup().addTo(map);let vis=[],pn=0;
-function draw(){pg.clearLayers();for(const p of vis){const v=hit(p);if(!v)continue;const s=sel&&key(sel)===key(p);
- L.marker([p.lat,p.lng+(p.off||0)],{title:p.n,alt:p.n,zIndexOffset:s?999:0,icon:L.divIcon({className:'pin'+(kind(v.icon)?' wet':'')+(s?' sel':''),iconSize:null,html:`<div><span>${v.icon?`<img src="${ICO+esc(v.icon)}.svg" alt="">`:'&nbsp;'}${deg(v.t)}</span><br>${esc(p.n)}</div>`})}).on('click',()=>open(p)).addTo(pg)}maskSoon()}
-async function pins(){const id=++pn,b=map.getBounds(),s=map.getSize(),src=mode==='arso'?ARSO:CITY,max=phone()?14:30,got=[],top=phone()?125:20,bot=s.y-(phone()?120:20);
+function draw(){pg.clearLayers();for(const p of vis){const v=val(p);if(!v)continue;const s=sel&&!sel.pt&&key(sel)===key(p);
+ L.marker([p.lat,p.lng+(p.off||0)],{title:p.n,alt:p.n,zIndexOffset:s?999:0,icon:L.divIcon({className:'pin'+(kind(v.icon)?' wet':'')+(s?' sel':''),iconSize:null,html:`<div><span>${v.icon?`<img src="${ICO+esc(v.icon)}.svg" alt="">`:'&nbsp;'}${v.mm>=.1?mm(v.mm)+' mm':deg(v.t)}</span><br>${esc(p.n)}</div>`})}).on('click',()=>open(p)).addTo(pg)}maskSoon()}
+async function pins(){const id=++pn,b=map.getBounds(),s=map.getSize(),src=fcOn?FCP:mode==='arso'?ARSO:CITY,max=phone()?20:42,got=[],top=phone()?125:20,bot=s.y-(phone()?120:20);
  const cx=map.getCenter().lng;for(const p of src){const off=Math.round((cx-p.lng)/360)*360;if(!b.contains([p.lat,p.lng+off]))continue;const q=map.latLngToContainerPoint([p.lat,p.lng+off]);
-  if(q.y<top||q.y>bot||q.x<34||q.x>s.x-34||!phone()&&q.x<430)continue;if(got.some(g=>Math.abs(g.q.x-q.x)<86&&Math.abs(g.q.y-q.y)<56))continue;p.off=off;got.push({p,q});if(got.length>=max)break}
- vis=got.map(g=>g.p);draw();const need=vis.filter(p=>!hit(p));if(!need.length)return;
+  if(q.y<top||q.y>bot||q.x<34||q.x>s.x-34||!phone()&&q.x<430)continue;if(got.some(g=>Math.abs(g.q.x-q.x)<(fcOn?98:80)&&Math.abs(g.q.y-q.y)<52))continue;p.off=off;got.push({p,q});if(got.length>=max)break}
+ vis=got.map(g=>g.p);draw();dots();if(fcOn)return;const need=vis.filter(p=>!hit(p));if(!need.length)return;
  if(mode==='arso')await Promise.all(need.map(p=>nowArso(p).catch(()=>{})));else await nowWorld(need);if(id===pn)draw()}
+// Manjši kraji iz podloge: pika ima barvo radarja na tem mestu, dotik odpre vreme.
+const dg=L.layerGroup().addTo(map),KO={city:0,town:1,village:2,suburb:3,hamlet:4};let dl=[];
+const allPl=()=>{if(!gl)return[];try{return gl.querySourceFeatures('openmaptiles',{sourceLayer:'place'}).filter(f=>f.properties.class in KO&&f.geometry.type==='Point').map(f=>{const o=f.properties;return{n:o['name:sl']||o['name:latin']||o.name,k:KO[o.class],r:+o.rank||99,lng:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]}}).filter(p=>p.n)}catch{return[]}};
+function dots(){dg.clearLayers();dl=[];const z=map.getZoom();if(z<6||!gl)return;const s=map.getSize(),b=map.getBounds(),top=phone()?135:20,bot=s.y-($('dock').offsetHeight&&phone()?Math.min($('dock').offsetHeight,s.y*.4):10),box=vis.map(p=>{const q=map.latLngToContainerPoint([p.lat,p.lng+(p.off||0)]),w=Math.max(38,p.n.length*3.6);return[q.x-w,q.y-22,q.x+w,q.y+26]}),seen=new Set(vis.map(p=>p.n)),max=phone()?34:90,kmax=z<6.5?0:z<8.5?1:z<10?2:4;
+ for(const p of allPl().sort((a,b)=>a.k-b.k||a.r-b.r)){if(p.k>kmax||seen.has(p.n))continue;const off=Math.round((map.getCenter().lng-p.lng)/360)*360;if(!b.contains([p.lat,p.lng+off]))continue;const q=map.latLngToContainerPoint([p.lat,p.lng+off]),w=p.n.length*6.6+12;
+  if(q.y<top||q.y>bot||q.x<10||q.x+w>s.x||!phone()&&q.x<415)continue;const c=[q.x-9,q.y-10,q.x+w,q.y+10];if(box.some(o=>c[0]<o[2]&&c[2]>o[0]&&c[1]<o[3]&&c[3]>o[1]))continue;box.push(c);seen.add(p.n);
+  const m=L.marker([p.lat,p.lng+off],{title:p.n,alt:p.n,zIndexOffset:-500,icon:L.divIcon({className:'dot',iconSize:null,html:`<i></i><span>${esc(p.n)}</span>`})}).on('click',()=>point({lat:p.lat,lng:p.lng},p.n)).addTo(dg);const e=m.getElement();e.style.marginTop='-6px';dl.push({e:e.firstChild,q});if(dl.length>=max)break}
+ tint()}
+function tint(){for(const d of dl){const c=pix&&pix(d.q.x,d.q.y);d.e.style.background=c||'#fff'}}
 let mt;map.on('moveend',()=>{clearTimeout(mt);mt=setTimeout(()=>{pick();pins()},350)});
-map.on('movestart zoomstart',()=>{mask=null;if(mode!=='arso'&&!playing)frames.forEach((f,i)=>{if(i!==cur&&f.l)map.removeLayer(f.l)})});
+map.on('movestart zoomstart',()=>{mask=null;pix=null;if(mode!=='arso'&&!playing)frames.forEach((f,i)=>{if(i!==cur&&f.l)map.removeLayer(f.l)})});
 
 // --- podrobnosti kraja
-let sel=null,warn=null,on=0;getJ(API+'/api/1.0/nonlocation/?lang=sl').then(d=>{warn=d.warning_si?.locations?.[0]?.text?.para}).catch(()=>{});
-async function detArso(p){const d=await getJ(API+'/api/1.0/location/?lang=sl&location='+encodeURIComponent(p.n)),tl=k=>(d[k]?.features?.[0]?.properties.days||[]).flatMap(x=>x.timeline);
+let sel=null,warn=null,on=0,mask=null,pix=null,spot=null;getJ(API+'/api/1.0/nonlocation/?lang=sl').then(d=>{warn=d.warning_si?.locations?.[0]?.text?.para}).catch(()=>{});
+async function detArso(p){const d=await getJ(API+'/api/1.0/location/?lang=sl&location='+encodeURIComponent((p.st||p).n)),tl=k=>(d[k]?.features?.[0]?.properties.days||[]).flatMap(x=>x.timeline);
  const o=tl('observation')[0]||{},one=tl('forecast1h'),end=one.length?+new Date(one.at(-1).valid):0;
- const hs=[...one,...tl('forecast3h').filter(h=>+new Date(h.valid)>end)].map(h=>({d:new Date(h.valid),t:num(h.t),icon:h.clouds_icon_wwsyn_icon,mm:num(h.tp_acc,1)}));
+ const hs=[...one,...tl('forecast3h').filter(h=>+new Date(h.valid)>end)].map(h=>({sp:(+h.interval||60)/60,d:new Date(h.valid),t:num(h.t),icon:h.clouds_icon_wwsyn_icon,mm:num(h.tp_acc,1)}));
  return{tz:LJ,t:num(o.t)??hs[0]?.t,icon:o.clouds_icon_wwsyn_icon||hs[0]?.icon,text:o.clouds_shortText_wwsyn_shortText||'',wind:num(o.ff_val),dir:o.dd_shortText,gust:num(o.ffmax_val),rh:num(o.rh),p:num(o.msl),at:o.valid&&new Date(o.valid),hs,
   days:tl('forecast24h').map(x=>({d:new Date(x.valid),icon:x.clouds_icon_wwsyn_icon,hi:num(x.txsyn),lo:num(x.tnsyn),mm:num(x.tp_24h_acc,1)})),src:'Meritve in napoved: <a href="https://vreme.arso.gov.si" target="_blank" rel="noopener">Agencija RS za okolje (ARSO)</a>'}}
 const DIR=['S','SV','V','JV','J','JZ','Z','SZ'],dir=a=>DIR[Math.round(a/45)%8];
@@ -216,22 +260,40 @@ async function detWorld(p){
  return{t:i.air_temperature,...sym(a.next_1_hours?.summary.symbol_code),wind:num(i.wind_speed*3.6),dir:dir(i.wind_from_direction),rh:num(i.relative_humidity),p:num(i.air_pressure_at_sea_level),at:new Date(s[0].time),
   hs:s.filter(x=>x.data.next_1_hours).slice(0,30).map(x=>({d:new Date(x.time),t:x.data.instant.details.air_temperature,icon:sym(x.data.next_1_hours.summary.symbol_code).icon,mm:x.data.next_1_hours.details.precipitation_amount})),
   days:Object.values(by).slice(0,8).map(g=>({d:g.d,icon:g.icon||'overcast_day',hi:Math.max(...g.ts),lo:Math.min(...g.ts),mm:g.mm})),src:'Vreme (model): <a href="https://www.met.no" target="_blank" rel="noopener">MET Norway</a>, ure po tvojem času'}}
-const shutCard=()=>{on++;sel=null;cardKind=null;$('place').hidden=true;$('place').innerHTML=''};
+const shutCard=()=>{on++;if(spot)spot.remove();spot=null;sel=null;cardKind=null;$('place').hidden=true;$('place').innerHTML=''};
+const crd=p=>{const f=(v,a,b)=>Math.abs(v).toFixed(3).replace('.',',')+'° '+(v<0?b:a);return f(p.lat,'S','J')+', '+f(L.Util.wrapNum(p.lng,[-180,180],true),'V','Z')};
+const ens=async p=>{const k='e'+p.lat.toFixed(2)+','+p.lng.toFixed(2),c=cache.get(k);if(c&&Date.now()-c.at<36e5)return c.v;const h=(await getJ(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${p.lat.toFixed(3)}&longitude=${L.Util.wrapNum(p.lng,[-180,180],true).toFixed(3)}&hourly=precipitation&models=icon_seamless&forecast_days=3&timeformat=unixtime`)).hourly,ms=Object.keys(h).filter(x=>x!=='time').map(x=>h[x]);
+ const ix=new Map(h.time.map((t,i)=>[t*1e3,i])),v={n:ms.length,sums:(t,sp)=>{const i=ix.get(t);if(i==null||ms[0][i]==null)return null;return ms.map(m=>{let a=0;for(let j=Math.max(0,i-sp+1);j<=i;j++)a+=m[j]||0;return a}).sort((a,b)=>a-b)}};cache.set(k,{at:Date.now(),v});return v};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function hourly(v,en){const now=Date.now(),hs=v.hs.filter(h=>+h.d>now-18e5).slice(0,40).map(h=>{const sp=h.sp||1,a=en?.sums(+h.d,sp);return{...h,sp,a,pr:a&&a.filter(x=>x>=.1*sp).length/a.length}}),one=hs.filter(h=>h.sp===1),wet=h=>h.mm>=.1;
+ let t='';if(one.length){const i=one.findIndex(wet),l=one.at(-1).d,at=d=>`${dayName(d,v.tz)==='danes'?'':dayName(d,v.tz)+' '}ob ${hm(d,v.tz)}`;
+  if(i<0)t=`Do ${hm(l,v.tz)} (${dayName(l,v.tz)}) ni napovedanih padavin.`;else if(i>0)t=`Padavine se predvidoma začnejo ${at(one[i].d)}.`;else{const j=one.findIndex((h,k)=>!wet(h)&&(!one[k+1]||!wet(one[k+1])));t=j<0?'Padavine predvidoma ves prikazani čas.':`Padavine predvidoma ponehajo ${at(one[j].d)}.`}
+  const d=one.slice(0,24),sum=d.reduce((a,h)=>a+(h.mm||0),0);if(sum>=.1)t+=` V ${d.length} urah skupaj ${mm(sum)} mm.`}
+ let u='';const k=one.slice(0,24).filter(h=>h.a);if(k.length>5){const dis=k.reduce((a,h)=>a+(wet(h)?1-h.pr:h.pr),0)/k.length,q=Math.round(dis*100);
+  u=`<p class="sure">Možnost, da bo drugače: <b>${q<15?'majhna':q<32?'srednja':'velika'}</b>. V povprečju ${q} % od ${en.n} izračunov modela kaže drugače.</p>`}
+ const mx=Math.max(2,...hs.map(h=>Math.max((h.mm||0)/h.sp,h.a?h.a[Math.floor(h.a.length*.9)]/h.sp:0)));let pd='';
+ return`<h2>Po urah</h2><p class="sum">${t}</p>${u}<div class="hrs">${hs.map(h=>{const dk=dayKey(h.d,v.tz),nw=pd&&dk!==pd;pd=dk;const lo=h.a?h.a[Math.floor(h.a.length*.1)]/h.sp:0,hi=h.a?h.a[Math.floor(h.a.length*.9)]/h.sp:0;
+  return`<div class="${nw?'new':''}">${nw?`<b style="font-size:14px">${esc(dayName(h.d,v.tz).slice(0,5))}</b>`:hm(h.d,v.tz)}<img src="${ICO+esc(h.icon)}.svg" alt="" loading="lazy"><b>${deg(h.t)}</b><div class="bar">${h.mm>=.1?`<i class="${kind(h.icon||'')==='snow'?'s':''}" style="height:${Math.max(4,h.mm/h.sp/mx*100)}%"></i>`:''}${hi>=.1?`<u style="bottom:${lo/mx*100}%;height:${Math.max(3,(hi-lo)/mx*100)}%"></u>`:''}</div><em class="${wet(h)?'w':''}">${h.mm==null?'':mm(h.mm)}</em><s>${h.pr==null?'':Math.round(h.pr*100)+' %'}</s>${h.sp>1?`<s>${h.sp} h</s>`:''}</div>`}).join('')}</div><p class="key">Stolpec: napovedane padavine v mm.${en?' Črta: razpon izračunov. %: verjetnost padavin.':' Verjetnost padavin trenutno ni na voljo.'}</p>`}
 function trace(){const e=$('tr');if(!e)return;const v=mode==='arso'?frames.map(f=>at(f,sel)):[];e.hidden=v.length<3||v[0]<0;if(e.hidden)return;
  const wet=v.at(-1),w=!wet?'trenutno brez padavin':wet<5?'trenutno šibke padavine':wet<9?'trenutno zmerne padavine':'trenutno močne padavine';
  e.innerHTML=`<h2>Radar v tem kraju: ${w}</h2><div class="trace">${v.map(k=>`<i style="height:${k?8+k*6:0}%;${k?`background:rgb(${SCALE[k-1].slice(1)})`:''}"></i>`).join('')}</div><div class="ends"><span>${hm(frames[0].t)}</span><span>${hm(frames.at(-1).t)}</span></div>`}
-const head=(p,v)=>`<button class="now" id="hd" aria-expanded="${!$('dock').classList.contains('shut')}"><canvas id="fc"></canvas><i class="chev"></i><div><h1>${esc(p.n)}</h1><p>${v?esc(v.text||'')+(v.at?`${v.text?', ':''}ob ${hm(v.at,v.tz)}`:''):'Nalagam vreme …'}</p></div><div class="big">${v?`${v.icon?`<img src="${ICO+esc(v.icon)}.svg" alt="">`:''}${deg(v.t)}`:''}</div></button>`;
-async function open(p,big){const id=++on;sel=p;const el=$('place');el.hidden=false;$('dock').classList.toggle('shut',phone()&&!big);el.innerHTML=head(p);draw();bind();
- try{const v=await(p.arso?detArso(p):detWorld(p));if(id!==on)return;
+const head=(p,v)=>`<button class="now" id="hd" aria-expanded="${!$('dock').classList.contains('shut')}"><canvas id="fc"></canvas><i class="chev"></i><div><h1>${esc(p.n)}</h1><p>${v?esc(v.text||'')+(v.at?`${v.text?', ':''}ob ${hm(v.at,v.tz)}`:''):'Nalagam vreme …'}</p>${p.pt&&p.n!==crd(p)?`<p>${crd(p)}</p>`:''}</div><div class="big">${v?`${v.icon?`<img src="${ICO+esc(v.icon)}.svg" alt="">`:''}${deg(v.t)}`:''}</div></button>`;
+async function open(p,big){const id=++on;sel=p;const el=$('place');el.hidden=false;$('dock').classList.toggle('shut',phone()&&!big);el.innerHTML=head(p);if(spot)spot.remove();spot=p.pt?L.marker([p.lat,p.lng],{interactive:false,icon:L.divIcon({className:'spot',iconSize:[22,22]})}).addTo(map):null;draw();bind();
+ try{const v=await(p.arso||p.st?fullArso(p.st||p):detWorld(p));if(id!==on)return;
   const now=Date.now(),lo=Math.min(...v.days.map(d=>d.lo)),hi=Math.max(...v.days.map(d=>d.hi)),sp=hi-lo||1,ds=v.days.filter(d=>d.hi!=null&&d.lo!=null).slice(0,8);
   const f=[v.wind!=null&&`<span>Veter <b>${v.wind} km/h ${esc(v.dir||'')}</b></span>`,v.gust&&`<span>Sunki <b>${v.gust} km/h</b></span>`,v.rh!=null&&`<span>Vlaga <b>${v.rh} %</b></span>`,v.p!=null&&`<span>Tlak <b>${v.p} hPa</b></span>`].filter(Boolean).join('');
-  el.innerHTML=head(p,v)+`<div class="more">${p.arso&&p.c==='SI'&&warn?.length?`<details class="warn"><summary>Opozorilo ARSO za Slovenijo</summary>${warn.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}<div class="facts">${f}</div><div id="tr" hidden></div>
-  <h2>Po urah</h2><div class="hrs">${v.hs.filter(h=>+h.d>now-18e5).slice(0,36).map(h=>`<div>${hm(h.d,v.tz)}<img src="${ICO+esc(h.icon)}.svg" alt="" loading="lazy"><b>${deg(h.t)}</b><em class="${h.mm>=.1?'w':''}">${h.mm==null?'':mm(h.mm)+' mm'}</em></div>`).join('')}</div>
-  <h2>Po dnevih</h2>${ds.map((d,i)=>`<div class="day"><b>${i?esc(d.d.toLocaleDateString('sl',{weekday:'short',day:'numeric',month:'numeric',timeZone:v.tz})):'danes'}</b><img src="${ICO+esc(d.icon)}.svg" alt="" loading="lazy"><span>${deg(d.lo)}</span><u><i style="left:${(d.lo-lo)/sp*100}%;right:${(hi-d.hi)/sp*100}%"></i></u><b>${deg(d.hi)}</b><span class="${d.mm>=.1?'w':''}">${d.mm==null?'':mm(d.mm)+' mm'}</span></div>`).join('')}<p class="src">${v.src}</p></div>`;
+  el.innerHTML=head(p,v)+`<div class="more">${(p.st||p).arso&&(p.st||p).c==='SI'&&warn?.length?`<details class="warn"><summary>Opozorilo ARSO za Slovenijo</summary>${warn.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}<div class="facts">${f}</div><div id="tr" hidden></div>
+  <div id="hr">${hourly(v,null)}</div>
+  <h2>Po dnevih</h2>${ds.map((d,i)=>`<div class="day"><b>${i?esc(d.d.toLocaleDateString('sl',{weekday:'short',day:'numeric',month:'numeric',timeZone:v.tz})):'danes'}</b><img src="${ICO+esc(d.icon)}.svg" alt="" loading="lazy"><span>${deg(d.lo)}</span><u><i style="left:${(d.lo-lo)/sp*100}%;right:${(hi-d.hi)/sp*100}%"></i></u><b>${deg(d.hi)}</b><span class="${d.mm>=.1?'w':''}">${d.mm==null?'':mm(d.mm)+' mm'}</span></div>`).join('')}<p class="src">${p.st?`Podatki s postaje oziroma kraja ${esc(p.st.n)}, ${Math.max(1,Math.round(km(p,p.st)))} km stran.<br>`:''}${v.src}<br>Verjetnost in razpon: model ICON-EPS prek Open-Meteo${p.arso||p.st?' (ARSO ju ne objavlja)':''}</p></div>`;
+  ens(p).then(en=>{if(id!==on||!$('hr'))return;const sc=$('hr').querySelector('.hrs').scrollLeft;$('hr').innerHTML=hourly(v,en);$('hr').querySelector('.hrs').scrollLeft=sc}).catch(()=>{});
   put(p,{t:v.t,icon:v.icon||''});cardKind=kind(v.icon||'');bind();trace();draw()
  }catch(e){if(id===on){el.innerHTML=head(p,{t:null,text:'Vremena trenutno ni mogoče naložiti. Tapni kraj znova.'});bind()}}}
 function bind(){$('hd').onclick=()=>{const s=$('dock').classList.toggle('shut');$('hd').setAttribute('aria-expanded',!s)}}
-function point(p,name,big){const [a,d]=near(ARSO,p);if(d<18)return open(name?{...a}:a,big);const [c,k]=near(CITY,p);open({n:name||(k<25?c.n:'Izbrana točka'),c:c.c,lat:p.lat,lng:p.lng},big)}
+const rev=async p=>{const d=await getJ(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=sl&lat=${p.lat.toFixed(5)}&lon=${L.Util.wrapNum(p.lng,[-180,180],true).toFixed(5)}`),a=d.address;if(!a)return'';const n=a.hamlet||a.village||a.town||a.city||a.suburb||a.municipality||a.county||a.state||d.name;return[n,a.country_code==='si'?'':a.country].filter(Boolean).join(', ')};
+// Ime točke: najprej najbližji kraj iz podloge, za oddaljene točke vprašamo še OpenStreetMap, sicer ostanejo koordinate.
+function point(ll,name,big){const p={n:name,lat:ll.lat,lng:ll.lng,pt:1},[a,d]=near(ARSO,p);if(d<18)p.st=a;if(d<1.5&&(!name||name===a.n)||name&&name===a.n&&d<6)return open(a,big);
+ if(name)return open(p,big);const [c,k]=near([...allPl(),...ARSO,...CITY],p);p.n=k<2.5?c.n:k<25?'Blizu kraja '+c.n:crd(p);open(p,big);
+ if(k>=2.5)rev(p).then(n=>{if(!n||sel!==p)return;p.n=n;const h=$('hd')?.querySelector('h1');if(h)h.textContent=n}).catch(()=>{})}
 map.on('click',e=>{$('hits').hidden=true;point(e.latlng)});
 
 // --- iskanje
@@ -258,14 +320,15 @@ $('ask').querySelector('form').onsubmit=e=>{e.preventDefault();$('ask').hidden=t
 $('no').onclick=()=>{$('ask').hidden=true;europe('Prikazujem Evropo. Lokacijo lahko vklopiš z gumbom zgoraj desno.')};
 
 // --- animacija: kaplje in snežinke padajo le tam, kjer radar zazna padavine
-let mask=null,mk,cardKind=null,fxOn=!matchMedia('(prefers-reduced-motion:reduce)').matches;try{const s=localStorage.getItem('radar-fx');if(s)fxOn=s==='1'}catch{}
+let mk,cardKind=null,fxOn=!matchMedia('(prefers-reduced-motion:reduce)').matches;try{const s=localStorage.getItem('radar-fx');if(s)fxOn=s==='1'}catch{}
 $('fxb').setAttribute('aria-pressed',fxOn);$('fxb').onclick=()=>{fxOn=!fxOn;$('fxb').setAttribute('aria-pressed',fxOn);try{localStorage.setItem('radar-fx',fxOn?'1':'0')}catch{}if(fxOn)maskSoon()};
 function maskSoon(){clearTimeout(mk);mk=setTimeout(buildMask,playing?0:120)}
-function buildMask(){const f=frames[cur];if(!fxOn||!f?.l)return;const R=map.getContainer().getBoundingClientRect(),q=5,w=Math.ceil(R.width/q),h=Math.ceil(R.height/q),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
+function buildMask(){const f=fcOn?{k:1,l:fcL}:frames[cur];if(!f?.l)return;const R=map.getContainer().getBoundingClientRect(),q=5,w=Math.ceil(R.width/q),h=Math.ceil(R.height/q),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
  const im=f.k?[f.l.getElement()]:Object.values(f.l._tiles||{}).map(t=>t.el);for(const e of im){if(!e?.complete||!e.naturalWidth)continue;const r=e.getBoundingClientRect();x.drawImage(e,(r.left-R.left)/q,(r.top-R.top)/q,r.width/q,r.height/q)}
- let d;try{d=x.getImageData(0,0,w,h).data}catch{mask=null;return}
+ let d;try{d=x.getImageData(0,0,w,h).data}catch{mask=pix=null;return}
+ pix=(X,Y)=>{const j=((Y/q|0)*w+(X/q|0))*4;return d[j+3]>90?`rgb(${d[j]},${d[j+1]},${d[j+2]})`:null};tint();
  const pts=[];for(let i=0;i<w*h;i++)if(d[i*4+3]>90)pts.push(i);
- const kn=vis.map(p=>[map.latLngToContainerPoint([p.lat,p.lng+(p.off||0)]),hit(p)]).filter(a=>a[1]),ks=[];
+ const kn=vis.map(p=>[map.latLngToContainerPoint([p.lat,p.lng+(p.off||0)]),val(p)]).filter(a=>a[1]),ks=[];
  for(let j=0;j<10;j++)for(let i=0;i<10;i++){let b=1e12,k='rain';const X=(i+.5)*R.width/10,Y=(j+.5)*R.height/10;for(const [p,v] of kn){const z=(p.x-X)**2+(p.y-Y)**2;if(z<b)b=z,k=kind(v.icon)||guess(v.t)}ks.push(k)}
  mask={pts,w,q,ks,W:R.width,H:R.height,n:Math.min(170,pts.length/(w*h)*700|0)}}
 const drops=[],cd=[];
