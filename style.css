@@ -86,3 +86,4 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 @media(max-width:700px){#cm .pv,#cm .nx{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));margin-top:0}#cm .pv{left:calc(50% - 64px)}#cm .nx{right:calc(50% - 64px)}#cm img{max-height:calc(100dvh - 230px)}#cm{padding-bottom:calc(76px + env(safe-area-inset-bottom))}}
 @media(max-width:899px){.shut .now{padding-bottom:32px}.shut .hw::after{content:'\25B2  Povleci navzgor ali tapni za več o kraju';position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:600;color:#cfdcf8;pointer-events:none;animation:hint 1.8s ease-in-out infinite}}
 @keyframes hint{50%{transform:translateY(-3px)}}
+.dock.anim{transition:height .24s cubic-bezier(.2,.8,.2,1)}.dock.drag{transition:none}
