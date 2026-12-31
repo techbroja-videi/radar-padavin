@@ -311,13 +311,15 @@ const seen=()=>{const n=(+mem('namig')||0)+1;if(n<9)mem('namig',n)};if(+mem('nam
  const finish=(open)=>{const was=!g.sh;cancelAnimationFrame(g.rf);dock.classList.remove('drag');dock.classList.add('anim');dock.style.height=(open?g.hi:g.lo)+'px';let done=0;
   const end=()=>{if(done++)return;dock.classList.remove('anim','drag');dock.style.height='';if(!open)keep();dock.classList.toggle('shut',!open);if(open){back();if(!was)seen()}$('hd')?.setAttribute('aria-expanded',open)};
   dock.addEventListener('transitionend',end,{once:true});setTimeout(end,320);g=null;p0=null};
- dock.addEventListener('touchstart',e=>{p0=null;if(g||dock.classList.contains('anim')||!phone()||!sel||e.touches.length!==1)return;const sh=dock.classList.contains('shut');
-  const gr=e.target.closest('.hw')||e.target.closest('.player')&&!e.target.closest('input,button');if(sh?gr:gr||sc().scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh,gr}},{passive:true});
+ dock.addEventListener('touchstart',e=>{p0=null;if(g||dock.classList.contains('anim')||!phone()||e.touches.length!==1)return;const sh=!sel||dock.classList.contains('shut');
+  const gr=e.target.closest('.hw')||e.target.closest('.player,.up');if(sh?gr:gr||sc().scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh,gr,r:e.target.type==='range'?e.target:null,rv:e.target.value,pl:playing}},{passive:true,capture:true});
  dock.addEventListener('touchmove',e=>{if(!p0)return;const t=e.touches[0],dy=t.clientY-p0.y,dx=t.clientX-p0.x,now=performance.now();
   if(!g){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(Math.abs(dx)>Math.abs(dy)||!p0.sh&&dy<0||!p0.gr&&!p0.sh&&sc().scrollTop>0){p0=null;return}
+   const r=p0.r;if(r&&r.value!==p0.rv){r.value=p0.rv;r.oninput({target:r});if(p0.pl)setPlay(1)}
+   if(!sel){const p=near(vis,map.getCenter())[0];p0=null;if(dy<0)p?open(p,true):point(map.getCenter());return}
    const m=measure();g={...m,y0:p0.y,h0:m.cur,v:0,ly:t.clientY,lt:now};dock.classList.remove('shut');dock.classList.add('drag');dock.style.height=m.cur+'px';back()}
-  if(e.cancelable)e.preventDefault();g.h=clamp(g.h0-(t.clientY-g.y0),g.lo,g.hi);if(!g.rf)g.rf=requestAnimationFrame(()=>{if(g){g.rf=0;dock.style.height=g.h+'px'}});
-  if(now>g.lt){g.v=.6*g.v+.4*((t.clientY-g.ly)/(now-g.lt));g.ly=t.clientY;g.lt=now}},{passive:false});
+  if(e.cancelable)e.preventDefault();e.stopPropagation();g.h=clamp(g.h0-(t.clientY-g.y0),g.lo,g.hi);if(!g.rf)g.rf=requestAnimationFrame(()=>{if(g){g.rf=0;dock.style.height=g.h+'px'}});
+  if(now>g.lt){g.v=.6*g.v+.4*((t.clientY-g.ly)/(now-g.lt));g.ly=t.clientY;g.lt=now}},{passive:false,capture:true});
  const up=()=>{if(!g){p0=null;return}const h=g.h??g.h0,mid=(g.lo+g.hi)/2;let open=h>mid;if(g.v<-.3)open=true;else if(g.v>.3)open=false;finish(open)};
  dock.addEventListener('touchend',up,{passive:true});dock.addEventListener('touchcancel',up,{passive:true})}
 // --- kamere: velika slika v oknu znotraj aplikacije
