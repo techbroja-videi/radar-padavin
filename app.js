@@ -269,6 +269,17 @@ $('q').oninput=()=>{clearTimeout(qt);const s=$('q').value.trim(),k=norm(s),id=++
   for(const g of d.results||[]){if(/^PCL/.test(g.feature_code)||!/^PPL/.test(g.feature_code))continue;const p={n:g.name,c:g.country_code,a:g.admin1,lat:g.latitude,lng:g.longitude};if(!res.some(r=>!r.k&&km(r,p)<8))res.push(p)}}catch{}if(id===qn)list()},350)};
 $('q').onkeydown=e=>{if(e.key==='Enter'&&res[0]&&!$('hits').hidden)go(res[0]);if(e.key==='Escape')$('hits').hidden=true};
 
+// --- kamere: velika slika v oknu znotraj aplikacije
+const cm=document.createElement('div');cm.id='cm';cm.hidden=true;cm.setAttribute('role','dialog');cm.setAttribute('aria-modal','true');cm.setAttribute('aria-label','Slika kamere');
+cm.innerHTML='<button class="x" aria-label="Zapri">×</button><button class="pv" aria-label="Prejšnja slika">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="nx" aria-label="Naslednja slika">›</button>';document.body.appendChild(cm);
+let cl=[],ci=0;const cim=cm.querySelector('img'),ccap=cm.querySelector('figcaption');
+const cshow=i=>{ci=(i+cl.length)%cl.length;const a=cl[ci];cim.src=a.href;cim.alt=a.querySelector('img')?.alt||'';ccap.textContent=(a.querySelector('span')?.textContent||'Kamera')+(cl.length>1?` (${ci+1} od ${cl.length})`:'');cm.querySelector('.pv').hidden=cm.querySelector('.nx').hidden=cl.length<2};
+const cclose=()=>{cm.hidden=true;cim.removeAttribute('src')};
+$('place').addEventListener('click',e=>{const a=e.target.closest('.cams a');if(!a)return;e.preventDefault();cl=[...a.parentNode.querySelectorAll('a')];cshow(cl.indexOf(a));cm.hidden=false;cm.querySelector('.x').focus()});
+cm.addEventListener('click',e=>{if(e.target.closest('.x')||e.target===cm)cclose();else if(e.target.closest('.pv'))cshow(ci-1);else if(e.target.closest('.nx'))cshow(ci+1)});
+let tx=0;cm.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});cm.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60&&cl.length>1)cshow(ci+(d<0?1:-1))});
+addEventListener('keydown',e=>{if(cm.hidden)return;if(e.key==='Escape')cclose();else if(e.key==='ArrowLeft')cshow(ci-1);else if(e.key==='ArrowRight')cshow(ci+1)});
+
 // --- lokacija
 let me;const europe=s=>{fit(EU,{animate:false});toast(s)};
 function locate(first){if(!isSecureContext||!navigator.geolocation){const s='Lokacija deluje le, ko je stran odprta prek povezave https.';return first?europe(s+' Prikazujem Evropo.'):toast(s)}
