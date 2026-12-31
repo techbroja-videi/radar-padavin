@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b2a6b">
 <link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Radar"><meta name="description" content="Radar padavin in vreme po krajih za Slovenijo in svet"><link rel="apple-touch-icon" id="ati">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="preconnect" href="https://vreme.arso.gov.si" crossorigin><link rel="preconnect" href="https://api.rainviewer.com" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="canonical" href="https://radarskaslikapadavin.techbroja.si/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tech BROja"><meta property="og:locale" content="sl_SI">
 <meta property="og:url" content="https://radarskaslikapadavin.techbroja.si/">
@@ -14,8 +15,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Radar padavin"><meta name="twitter:description" content="Kje dežuje in kdaj pride dež do tebe. Radar, napoved po urah in obvestila za Slovenijo in svet."><meta name="twitter:image" content="https://techbroja.si/img/igre/radar-og.jpg">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css"></head><body>
 <div id="map" aria-label="Zemljevid s padavinami"></div><canvas id="fx" aria-hidden="true"></canvas>
 <div class="top">
@@ -48,7 +48,7 @@
   <button id="play" aria-label="Predvajaj" disabled></button>
   <input id="sl" type="range" min="0" max="0" value="0" aria-label="Čas radarske slike">
   <div class="when"><b id="tm">--:--</b><small id="ago">nalagam</small></div>
-  <div class="leg" id="leg"><i id="lg"></i><div id="lgt"></div></div>
+  <div class="leg" id="leg"><i id="lg"></i><div id="lgt"></div><p id="cvn" hidden></p></div>
  </div>
  <div id="place" hidden></div>
 </section>
@@ -56,9 +56,7 @@
 <div id="nd" hidden><form class="card"><h2>Obvestila o vremenu</h2><p id="np"></p>
 <label class="row">Povej, ko se bliža dež ali sneg <input type="checkbox" id="nr" checked></label><label class="row">Jutranji pregled ob 7. uri <input type="checkbox" id="nm" checked></label>
 <p class="key" id="nk"></p><button type="submit" id="ny">Strinjam se in vklopi</button><button type="button" id="nn">Ne, hvala</button></form></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
-<script src="postaje.js"></script><script src="mesta-1.js"></script><script src="mesta-2.js"></script><script src="drzave-1.js"></script><script src="drzave-2.js"></script><script src="gibanje.js"></script><script>{ // iPhone za domači zaslon potrebuje sliko PNG, zato jo narišemo iz icon.svg
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script defer src="postaje.js"></script><script defer src="mesta-1.js"></script><script defer src="mesta-2.js"></script><script defer src="drzave-1.js"></script><script defer src="drzave-2.js"></script><script defer src="gibanje.js"></script><script defer src="radar-delavec.js"></script><script defer src="svet-barve.js"></script><script defer src="pokritost.js"></script><script>{ // iPhone za domači zaslon potrebuje sliko PNG, zato jo narišemo iz icon.svg
 const i=new Image(512,512);i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=180;c.getContext('2d').drawImage(i,0,0,180,180);document.getElementById('ati').href=c.toDataURL('image/png')};i.src='icon.svg'}</script>
-<script src="obvestila.js"></script><script src="zemlja.js"></script><script src="app.js"></script><script src="nazaj.js"></script></body></html>
+<script defer src="obvestila.js"></script><script defer src="zemlja.js"></script><script defer src="app.js"></script><script defer src="nazaj.js"></script></body></html>
