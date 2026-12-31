@@ -22,7 +22,8 @@
  <input id="q" type="search" placeholder="Poišči kraj ali državo" aria-label="Poišči kraj ali državo" autocomplete="off">
  <button id="loc" aria-label="Pokaži mojo lokacijo"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
  <ul id="hits" class="card" hidden></ul>
- <div class="seg card"><button id="mSI" aria-pressed="false">Slovenija</button><button id="mW" aria-pressed="true">Svet</button></div>
+ <div class="seg card"><button id="mSI" aria-pressed="false">Slovenija</button><button id="mW" aria-pressed="true">Svet</button><button id="m3" aria-label="3D Zemlja">3D</button></div>
+ <button id="ib" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Namesti</button>
  <button id="set" class="card" aria-label="Sloji in nastavitve" aria-expanded="false"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></svg></button>
  <div id="fav" hidden aria-label="Priljubljeni kraji"></div>
  <div id="menu" class="card" hidden>
@@ -41,6 +42,7 @@
 </div>
 <div id="toast" role="status" hidden></div>
 <section class="dock card shut" id="dock">
+ <div class="ir" id="ir" hidden><img src="icon.svg" alt="" width="40" height="40"><span id="irt"><b>Dodaj radar na domači zaslon</b><br>Odpre se kot aplikacija.</span><button id="iy">Dodaj</button><button id="ix" aria-label="Zapri">×</button></div>
  <div class="player" id="pl">
   <div class="view" id="view" hidden><button id="vR" aria-pressed="true">Radar</button><button id="vN" aria-pressed="false">Napoved po urah</button></div>
   <button id="play" aria-label="Predvajaj" disabled></button>
@@ -57,6 +59,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
-<script src="postaje.js"></script><script src="mesta-1.js"></script><script src="mesta-2.js"></script><script src="gibanje.js"></script><script>{ // iPhone za domači zaslon potrebuje sliko PNG, zato jo narišemo iz icon.svg
+<script src="postaje.js"></script><script src="mesta-1.js"></script><script src="mesta-2.js"></script><script src="drzave-1.js"></script><script src="drzave-2.js"></script><script src="gibanje.js"></script><script>{ // iPhone za domači zaslon potrebuje sliko PNG, zato jo narišemo iz icon.svg
 const i=new Image(512,512);i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=180;c.getContext('2d').drawImage(i,0,0,180,180);document.getElementById('ati').href=c.toDataURL('image/png')};i.src='icon.svg'}</script>
-<script src="obvestila.js"></script><script src="app.js"></script><script src="nazaj.js"></script></body></html>
+<script src="obvestila.js"></script><script src="zemlja.js"></script><script src="app.js"></script><script src="nazaj.js"></script></body></html>
