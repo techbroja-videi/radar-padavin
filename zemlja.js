@@ -38,8 +38,8 @@ window.Zemlja=(()=>{
   const plain=()=>{const a=document.createElement('canvas');a.width=2048;a.height=1024;const x=a.getContext('2d');x.fillStyle='#12356e';x.fillRect(0,0,2048,1024);x.fillStyle='#4f8a4a';x.strokeStyle='#d8e6c8';for(const q of DRZAVE.split('~')){x.beginPath();q.trim().split(';').forEach((p,i)=>{const[l,b]=p.split(',');x[i?'lineTo':'moveTo']((+l+180)/360*2048,(90-b)/180*1024)});x.fill();x.stroke()}return new T.CanvasTexture(a)};
   tex('earth-blue-marble.jpg','day');tex('earth-night.jpg','night');
   // radar: 16 ploščic v Mercatorju prevedemo v enakomerno mrežo
-  (async()=>{try{const d=await(await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(),b=d.host+d.radar.past.at(-1).path,m=document.createElement('canvas');m.width=m.height=2048;const x=m.getContext('2d');
-   await Promise.all(Array.from({length:16},(_,i)=>new Promise(r=>{const g=new Image;g.crossOrigin='anonymous';g.onload=()=>{x.drawImage(g,(i%4)*512,(i>>2)*512,512,512);r()};g.onerror=r;g.src=`${b}/512/2/${i%4}/${i>>2}/2/1_0.png`})));
+  (async()=>{try{const d=await(await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(),b=d.host+d.radar.past.at(-1).path,m=document.createElement('canvas');m.width=m.height=2048;const x=m.getContext('2d',{willReadFrequently:true});
+   await Promise.all(Array.from({length:16},(_,i)=>new Promise(r=>{const g=new Image;g.crossOrigin='anonymous';g.onload=()=>{const X=(i%4)*512,Y=(i>>2)*512;x.drawImage(g,X,Y,512,512);const q=x.getImageData(X,Y,512,512);SvetBarve(new Uint32Array(q.data.buffer),512);x.putImageData(q,X,Y);r()};g.onerror=r;g.src=`${b}/512/2/${i%4}/${i>>2}/2/1_0.png`})));
    if(stop)return;const a=document.createElement('canvas');a.width=2048;a.height=1024;const y=a.getContext('2d');for(let j=0;j<1024;j++){const la=90-(j+.5)/1024*180;if(Math.abs(la)>85)continue;const v=(1-Math.log(Math.tan(Math.PI/4+la*R/2))/Math.PI)/2*2048;y.drawImage(m,0,v,2048,1,0,j,2048,1)}
    const t=new T.CanvasTexture(a);t.colorSpace=T.NoColorSpace;t.premultiplyAlpha=false;U.rain.value=t}catch{}})();
   // Sonce in Luna
