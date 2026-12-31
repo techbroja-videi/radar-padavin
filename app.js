@@ -269,14 +269,23 @@ $('q').oninput=()=>{clearTimeout(qt);const s=$('q').value.trim(),k=norm(s),id=++
   for(const g of d.results||[]){if(/^PCL/.test(g.feature_code)||!/^PPL/.test(g.feature_code))continue;const p={n:g.name,c:g.country_code,a:g.admin1,lat:g.latitude,lng:g.longitude};if(!res.some(r=>!r.k&&km(r,p)<8))res.push(p)}}catch{}if(id===qn)list()},350)};
 $('q').onkeydown=e=>{if(e.key==='Enter'&&res[0]&&!$('hits').hidden)go(res[0]);if(e.key==='Escape')$('hits').hidden=true};
 
-// --- poteg gor odpre kartico kraja, poteg dol jo zapre (telefon)
-{const dock=$('dock');let p0=null;
- const shutTo=v=>{dock.classList.toggle('shut',v);$('hd')?.setAttribute('aria-expanded',!v)};
- dock.addEventListener('touchstart',e=>{p0=null;if(!phone()||!sel||e.touches.length!==1)return;const shut=dock.classList.contains('shut');
-  if(shut?e.target.closest('.hw'):e.target.closest('.hw')||$('place').scrollTop<=0&&e.target.closest('#place'))p0=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
- dock.addEventListener('touchend',e=>{if(!p0)return;const dx=e.changedTouches[0].clientX-p0[0],dy=e.changedTouches[0].clientY-p0[1];p0=null;if(Math.abs(dy)<40||Math.abs(dy)<Math.abs(dx)*1.5)return;
-  const shut=dock.classList.contains('shut');if(dy<0&&shut)shutTo(false);else if(dy>0&&!shut)shutTo(true)},{passive:true});
- dock.addEventListener('touchcancel',()=>{p0=null},{passive:true})}
+// --- kartica kraja sledi prstu: povleci gor za več, dol za manj (telefon)
+{const dock=$('dock');let p0=null,g=null;
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const measure=()=>{const sh=dock.classList.contains('shut'),cur=dock.offsetHeight;dock.style.height='';
+  dock.classList.add('shut');const lo=dock.offsetHeight;dock.classList.remove('shut');const hi=dock.offsetHeight;dock.classList.toggle('shut',sh);return{lo,hi,cur,sh}};
+ const finish=(open)=>{dock.classList.add('anim');dock.style.height=(open?g.hi:g.lo)+'px';let done=0;
+  const end=()=>{if(done++)return;dock.classList.remove('anim','drag');dock.style.height='';dock.classList.toggle('shut',!open);$('hd')?.setAttribute('aria-expanded',open)};
+  dock.addEventListener('transitionend',end,{once:true});setTimeout(end,320);g=null;p0=null};
+ dock.addEventListener('touchstart',e=>{p0=null;if(g||dock.classList.contains('anim')||!phone()||!sel||e.touches.length!==1)return;const sh=dock.classList.contains('shut');
+  if(sh?e.target.closest('.hw'):e.target.closest('.hw')||$('place').scrollTop<=0&&e.target.closest('#place'))p0={x:e.touches[0].clientX,y:e.touches[0].clientY,sh}},{passive:true});
+ dock.addEventListener('touchmove',e=>{if(!p0)return;const t=e.touches[0],dy=t.clientY-p0.y,dx=t.clientX-p0.x,now=performance.now();
+  if(!g){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(Math.abs(dx)>Math.abs(dy)||!p0.sh&&dy<0||$('place').scrollTop>0&&!p0.sh){p0=null;return}
+   const m=measure();g={...m,y0:p0.y,h0:m.cur,v:0,ly:t.clientY,lt:now};dock.classList.remove('shut');dock.classList.add('drag');dock.style.height=m.cur+'px'}
+  e.preventDefault();const h=clamp(g.h0-(t.clientY-g.y0),g.lo,g.hi);dock.style.height=h+'px';g.h=h;
+  if(now>g.lt){g.v=.6*g.v+.4*((t.clientY-g.ly)/(now-g.lt));g.ly=t.clientY;g.lt=now}},{passive:false});
+ const up=()=>{if(!g){p0=null;return}const h=g.h??g.h0,mid=(g.lo+g.hi)/2;let open=h>mid;if(g.v<-.3)open=true;else if(g.v>.3)open=false;finish(open)};
+ dock.addEventListener('touchend',up,{passive:true});dock.addEventListener('touchcancel',up,{passive:true})}
 // --- kamere: velika slika v oknu znotraj aplikacije
 const cm=document.createElement('div');cm.id='cm';cm.hidden=true;cm.setAttribute('role','dialog');cm.setAttribute('aria-modal','true');cm.setAttribute('aria-label','Slika kamere');
 cm.innerHTML='<button class="x" aria-label="Zapri">×</button><button class="pv" aria-label="Prejšnja slika">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="nx" aria-label="Naslednja slika">›</button>';document.body.appendChild(cm);
