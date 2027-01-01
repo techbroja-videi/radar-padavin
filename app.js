@@ -391,7 +391,7 @@ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWo
 window.Radar={toast,near:p=>near(ARSO,p),fullArso,center:()=>map.getCenter(),kind,guess};
 
 // --- 3D Zemlja: gumb 3D ali nadaljnje oddaljevanje, ko je zemljevid že na najmanjši povečavi
-const earth=()=>{if(Zemlja.on())return;menu(false);$('hits').hidden=true;setPlay(0);const c=map.getCenter().wrap(),m=me?.getLatLng(),p=m?{n:near([...ARSO,...CITY],m)[0].n,lat:m.lat,lng:m.lng}:sel?{n:sel.n,lat:sel.lat,lng:L.Util.wrapNum(sel.lng,[-180,180],true)}:{n:'Ljubljana',lat:46.05,lng:14.51};
+const earth=()=>{if(Zemlja.on())return;menu(false);$('hits').hidden=true;setPlay(0);const c=map.getCenter().wrap(),m=me?.getLatLng(),p=sel?{n:sel.n,lat:sel.lat,lng:L.Util.wrapNum(sel.lng,[-180,180],true)}:m?{n:near([...ARSO,...CITY],m)[0].n,lat:m.lat,lng:m.lng}:{n:'Ljubljana',lat:46.05,lng:14.51};
  Zemlja.open({center:c,place:p,exit:q=>{if(q)map.setView([q.lat,q.lng],Math.max(q.z,map.getMinZoom()),{animate:false});again(200)},fail:()=>toast('3D pogleda na tej napravi ni mogoče prikazati.')})};
 $('m3').onclick=earth;
 {let d0=0,wh=0,wt=0;const el=map.getContainer(),ds=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
